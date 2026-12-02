@@ -1,6 +1,10 @@
 'use client';
 
+ feature/fira
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
+ main
 import {
   Search,
   Check,
@@ -15,6 +19,7 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
+  RotateCw,
 } from 'lucide-react';
 
 const STORAGE_ORDERS_KEY = 'galonku_orders_v1';
@@ -86,7 +91,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 36.000',
+ feature/fira
     totalNumber: 36000,
+
+ main
     paymentMethod: 'qris',
     paymentLabel: 'QRIS',
     paymentStatus: 'Lunas',
@@ -109,7 +117,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/leminerale.png',
     fallback: 'Le M',
     total: 'Rp 89.000',
+ feature/fira
     totalNumber: 89000,
+
+ main
     paymentMethod: 'bca',
     paymentLabel: 'BCA TF',
     paymentStatus: 'Lunas',
@@ -132,7 +143,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 18.000',
+ feature/fira
     totalNumber: 18000,
+
+ main
     paymentMethod: 'cod',
     paymentLabel: 'COD (Tunai)',
     paymentStatus: 'COD',
@@ -155,7 +169,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 90.000',
+ feature/fira
     totalNumber: 90000,
+
+ main
     paymentMethod: 'qris',
     paymentLabel: 'QRIS',
     paymentStatus: 'Lunas',
@@ -178,7 +195,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/cleo.png',
     fallback: 'Cleo',
     total: 'Rp 34.000',
+ feature/fira
     totalNumber: 34000,
+
+ main
     paymentMethod: 'gopay',
     paymentLabel: 'GoPay',
     paymentStatus: 'Lunas',
@@ -201,7 +221,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 68.000',
+ feature/fira
     totalNumber: 68000,
+
+ main
     paymentMethod: 'bca',
     paymentLabel: 'BCA TF',
     paymentStatus: 'Lunas',
@@ -224,7 +247,10 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/vit.png',
     fallback: 'Vit',
     total: 'Rp 30.000',
+ feature/fira
     totalNumber: 30000,
+
+ main
     paymentMethod: 'cod',
     paymentLabel: 'COD (Tunai)',
     paymentStatus: 'Refunded',
@@ -245,6 +271,7 @@ const formatRupiah = (angka: number) => {
   }).format(angka || 0);
 };
 
+ feature/fira
 function resolveBrandMeta(productText: string) {
   const lower = productText.toLowerCase();
   if (lower.includes('minerale')) {
@@ -267,15 +294,23 @@ function resolveSpecificProductName(rawName: string): string {
   return trimmed;
 }
 
+
+ main
 export default function ManajemenPesananPage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
   const [orders, setOrders] = useState<OrderItem[]>(DEFAULT_ORDERS);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
+ feature/fira
 
   const [activeTab, setActiveTab] = useState<
     'semua' | 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan'
   >('semua');
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<'semua' | 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan'>('semua');
+ main
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGallon, setSelectedGallon] = useState('semua');
   const [selectedPayment, setSelectedPayment] = useState('semua');
@@ -289,6 +324,10 @@ export default function ManajemenPesananPage() {
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [selectedCourierName, setSelectedCourierName] = useState('Pak Budi K.');
 
+ feature/fira
+
+  // Pemetaan data dari database ke format tabel UI
+ main
   const mapBackendOrder = (item: any): OrderItem => {
     const rawStatus = (item.status || 'pending').toLowerCase();
     let normalizedStatus = 'konfirmasi';
@@ -313,6 +352,7 @@ export default function ManajemenPesananPage() {
       statusBg = 'bg-red-50 text-red-600 border-red-200';
     }
 
+ feature/fira
     const rawProductName =
       item.productSummary || item.items?.[0]?.product?.name || 'Aqua 19L Refill';
     const productName = resolveSpecificProductName(rawProductName);
@@ -321,12 +361,35 @@ export default function ManajemenPesananPage() {
     const totalNominal = Number(
       item.totalAmount ?? item.total_amount ?? item.total_price ?? 0
     );
+
+    const productName = item.productSummary || item.items?.[0]?.product?.name || 'Pesanan Galon';
+    const lowerProduct = productName.toLowerCase();
+    let brand = 'aqua';
+    let img = '/aqua.png';
+    let fb = 'Aqua';
+    if (lowerProduct.includes('minerale')) {
+      brand = 'leminerale';
+      img = '/leminerale.png';
+      fb = 'Le M';
+    } else if (lowerProduct.includes('cleo')) {
+      brand = 'cleo';
+      img = '/cleo.png';
+      fb = 'Cleo';
+    } else if (lowerProduct.includes('vit')) {
+      brand = 'vit';
+      img = '/vit.png';
+      fb = 'Vit';
+    }
+
+    const totalNominal = Number(item.totalAmount ?? item.total_amount ?? item.total_price ?? 0);
+ main
     const createdDate = item.createdAt || item.created_at;
 
     return {
       rawId: Number(item.id),
       id: `#ORD-${item.id}`,
       time: createdDate
+ feature/fira
         ? new Date(createdDate).toLocaleTimeString('id-ID', {
             hour: '2-digit',
             minute: '2-digit',
@@ -352,12 +415,27 @@ export default function ManajemenPesananPage() {
         item.payment_method ||
         'qris'
       ).toLowerCase(),
+
+        ? new Date(createdDate).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+        : 'Baru saja',
+      customerName: item.customerName || item.user?.name || `Pelanggan #${item.userId || item.user_id || '-'}`,
+      customerPhone: item.customerPhone || item.user?.phone || '0812-0000-0000',
+      customerAddress: item.address || item.shippingAddress || 'Alamat terdaftar di sistem',
+      product: productName,
+      productNote: item.items ? `${item.items.length} item produk` : 'Refill / Galon',
+      productBrand: brand,
+      image: img,
+      fallback: fb,
+      total: formatRupiah(totalNominal),
+      paymentMethod: (item.paymentMethod || item.payment_method || 'qris').toLowerCase(),
+ main
       paymentLabel: item.paymentMethod || item.payment_method || 'QRIS',
       paymentStatus: rawStatus === 'selesai' ? 'Lunas' : 'Terverifikasi',
       paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       status: normalizedStatus,
       statusLabel,
       statusBg,
+ feature/fira
       courier:
         normalizedStatus === 'diantar' || normalizedStatus === 'selesai'
           ? 'Kurir Depo'
@@ -426,6 +504,20 @@ export default function ManajemenPesananPage() {
         typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       if (!token) {
         setOrders((prev) => mergeLocalCreatedOrders(prev));
+
+      courier: normalizedStatus === 'diantar' || normalizedStatus === 'selesai' ? 'Kurir Depo' : null,
+      courierDetail: normalizedStatus === 'diantar' ? 'Dalam perjalanan' : normalizedStatus === 'selesai' ? 'Terkirim' : null,
+    };
+  };
+
+  // Fetch data dari GET /api/orders/manage/all
+  const fetchOrdersFromBackend = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      if (!token) {
+        setIsRefreshing(false);
+ main
         return;
       }
 
@@ -440,6 +532,7 @@ export default function ManajemenPesananPage() {
         const json = await res.json();
         const rawList = Array.isArray(json.data) ? json.data : [];
         if (rawList.length > 0) {
+ feature/fira
           setOrders(mergeLocalCreatedOrders(rawList.map(mapBackendOrder)));
         } else {
           setOrders((prev) => mergeLocalCreatedOrders(prev));
@@ -484,6 +577,21 @@ export default function ManajemenPesananPage() {
       window.removeEventListener('galonku:global-search', onGlobalSearch);
       window.removeEventListener('galonku:order-created', onOrderCreated);
     };
+
+          setOrders(rawList.map(mapBackendOrder));
+        }
+        setIsLiveConnected(true);
+      }
+    } catch (error) {
+      console.error('Gagal memuat data pesanan:', error);
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 400);
+    }
+  }, [API_URL]);
+
+  useEffect(() => {
+    fetchOrdersFromBackend();
+ main
   }, [fetchOrdersFromBackend]);
 
   useEffect(() => {
@@ -548,9 +656,13 @@ export default function ManajemenPesananPage() {
 
         if (res.ok) {
           setShowAssignModal(false);
+ feature/fira
           alert(
             `Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`
           );
+
+          alert(`Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`);
+ main
           fetchOrdersFromBackend();
           return;
         }
@@ -579,6 +691,7 @@ export default function ManajemenPesananPage() {
     );
   };
 
+ feature/fira
   // Perhitungan dinamis untuk 4 kotak KPI & tab
   const kpiStats = useMemo(() => {
     const totalPesanan = orders.length;
@@ -609,6 +722,15 @@ export default function ManajemenPesananPage() {
       totalOmzet: formatRupiah(totalOmzetAngka),
     };
   }, [orders]);
+
+  // Hitung badge tab dinamis saat API Connected
+  const countAll = isLiveConnected ? orders.length : 48;
+  const countKonfirmasi = isLiveConnected ? orders.filter((o) => o.status === 'konfirmasi').length : 1;
+  const countDiproses = isLiveConnected ? orders.filter((o) => o.status === 'diproses').length : 2;
+  const countDiantar = isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 1;
+  const countSelesai = isLiveConnected ? orders.filter((o) => o.status === 'selesai').length : 43;
+  const countDibatalkan = isLiveConnected ? orders.filter((o) => o.status === 'dibatalkan').length : 1;
+ main
 
   // Filter Data Utama
   const filteredOrders = orders.filter((o) => {
@@ -668,6 +790,28 @@ export default function ManajemenPesananPage() {
             Kelola, verifikasi, dan pantau status transaksi pemesanan galon pelanggan secara real-time.
           </p>
         </div>
+ feature/fira
+
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={fetchOrdersFromBackend}
+            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer"
+          >
+            <RotateCw className={`w-3.5 h-3.5 text-blue-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => alert('Mengunduh Laporan Pesanan (CSV/Excel)...')}
+            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-blue-600" />
+            <span>Ekspor (CSV/Excel)</span>
+          </button>
+        </div>
+ main
       </div>
 
       {/* 2. TOP KPI CARDS (INTERAKTIF & NYAMBUNG) */}
@@ -691,9 +835,13 @@ export default function ManajemenPesananPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
+ feature/fira
               <span className="text-2xl font-bold text-slate-900">
                 {kpiStats.totalPesanan}
               </span>
+
+              <span className="text-2xl font-bold text-slate-900">{isLiveConnected ? orders.length : 48}</span>
+ main
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
@@ -726,7 +874,11 @@ export default function ManajemenPesananPage() {
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-bold text-red-600">
+ feature/fira
                 {kpiStats.perluKonfirmasi}
+
+                {isLiveConnected ? orders.filter((o) => o.status === 'konfirmasi').length : 4}
+ main
               </span>
             </div>
           </div>
@@ -760,7 +912,11 @@ export default function ManajemenPesananPage() {
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-bold text-slate-900">
+ feature/fira
                 {kpiStats.sedangDiantar}
+
+                {isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 5}
+ main
               </span>
             </div>
           </div>
@@ -810,6 +966,7 @@ export default function ManajemenPesananPage() {
           }`}
         >
           <span>Semua</span>
+ feature/fira
           <span
             className={`px-1.5 py-0.5 rounded-md text-[10px] ${
               activeTab === 'semua'
@@ -818,6 +975,10 @@ export default function ManajemenPesananPage() {
             }`}
           >
             {kpiStats.totalPesanan}
+
+          <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${activeTab === 'semua' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            {countAll}
+ main
           </span>
         </button>
 
@@ -832,7 +993,11 @@ export default function ManajemenPesananPage() {
         >
           <span>Menunggu Konfirmasi</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-red-100 text-red-600 font-bold">
+ feature/fira
             {kpiStats.perluKonfirmasi}
+
+            {countKonfirmasi}
+ main
           </span>
         </button>
 
@@ -847,7 +1012,11 @@ export default function ManajemenPesananPage() {
         >
           <span>Diproses Depo</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-100 text-slate-700 font-bold">
+ feature/fira
             {kpiStats.diproses}
+
+            {countDiproses}
+ main
           </span>
         </button>
 
@@ -862,7 +1031,11 @@ export default function ManajemenPesananPage() {
         >
           <span>Dalam Pengantaran</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-cyan-100 text-cyan-700 font-bold">
+ feature/fira
             {kpiStats.sedangDiantar}
+
+            {countDiantar}
+ main
           </span>
         </button>
 
@@ -877,7 +1050,11 @@ export default function ManajemenPesananPage() {
         >
           <span>Selesai</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-100 text-emerald-700 font-bold">
+ feature/fira
             {kpiStats.selesai}
+
+            {countSelesai}
+ main
           </span>
         </button>
 
@@ -892,7 +1069,11 @@ export default function ManajemenPesananPage() {
         >
           <span>Dibatalkan</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-100 text-slate-600 font-bold">
+ feature/fira
             {kpiStats.dibatalkan}
+
+            {countDibatalkan}
+ main
           </span>
         </button>
       </div>
@@ -1045,8 +1226,12 @@ export default function ManajemenPesananPage() {
                             </span>
                           </div>
                         </div>
+ feature/fira
                       ) : order.status === 'konfirmasi' ||
                         order.status === 'diproses' ? (
+
+                      ) : order.status === 'konfirmasi' || order.status === 'diproses' ? (
+ main
                         <button
                           type="button"
                           onClick={() => {

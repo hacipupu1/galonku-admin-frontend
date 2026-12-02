@@ -1,7 +1,12 @@
 'use client';
 
+ feature/fira
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+
+import React, { useState, useRef, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+ main
 import {
   Search,
   Bell,
@@ -394,9 +399,14 @@ export default function Header({
   stayOnCurrentPage = true,
 }: HeaderProps) {
   const pathname = usePathname() || '';
+ feature/fira
   const router = useRouter();
 
   // 1. State Pencarian Global Interaktif
+
+
+  // 1. State Pencarian
+ main
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<SearchCategory>('semua');
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
@@ -446,6 +456,7 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+ feature/fira
   // Bersihkan filter tabel otomatis saat unmount
   useEffect(() => {
     return () => {
@@ -453,6 +464,8 @@ export default function Header({
     };
   }, []);
 
+  // Sembunyikan header saat berada di halaman login atau root redirect
+ main
   if (pathname === '/login' || pathname === '/') {
     return null;
   }
