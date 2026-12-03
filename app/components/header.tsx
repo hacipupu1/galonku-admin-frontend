@@ -442,7 +442,6 @@ export default function Header({
     };
   }, []);
 
-
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
@@ -454,7 +453,7 @@ export default function Header({
     const domOrderItems: SearchableItem[] = [];
     if (typeof document !== 'undefined') {
       const rows = Array.from(document.querySelectorAll('table tbody tr'));
-      rows.forEach((tr) => {
+      rows.forEach((tr, idx) => {
         const text = ((tr as HTMLElement).innerText || '').trim();
         const ordMatch = text.match(/#?ORD-\d+/i);
         if (ordMatch) {
@@ -484,10 +483,8 @@ export default function Header({
               ],
             });
           }
-
         } else if (text && idx < 20) {
           // Abaikan baris non-order
-
         }
       });
     }
@@ -517,11 +514,6 @@ export default function Header({
   if (pathname === '/login' || pathname === '/') {
     return null;
   }
-
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
 
   const syncSearchEverywhere = (
     queryText: string,
@@ -662,10 +654,6 @@ export default function Header({
     setJumlah(1);
     triggerToast(`Pesanan #${orderId} tersimpan & siap dicari!`);
   };
-
-  if (pathname === '/login' || pathname === '/') {
-    return null;
-  }
 
   return (
     <>

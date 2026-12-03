@@ -723,4 +723,4 @@ export default function RingkasanOperasionalPage() {
       </div>
     </main>
   );
-}
+} 
