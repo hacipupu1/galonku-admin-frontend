@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://172.20.10.2:5000/api";
 
 function LoginFormContent() {
   const router = useRouter();
@@ -72,8 +72,8 @@ function LoginFormContent() {
       setTimeout(() => {
         router.push("/dashboard");
       }, 500);
-    } catch (err) {
-      setError("Gagal terhubung ke server backend (localhost:5001).");
+    } catch (err: any) {
+      setError(`Gagal terhubung ke server backend (${API_URL}): ${err?.message || "Network error"}`);
       setLoading(false);
     }
   };
@@ -108,8 +108,8 @@ function LoginFormContent() {
         setTimeout(() => {
           router.push("/dashboard");
         }, 500);
-      } catch (err) {
-        setError("Gagal terhubung ke server backend (localhost:5001).");
+      } catch (err: any) {
+        setError(`Gagal terhubung ke server backend (${API_URL}): ${err?.message || "Network error"}`);
         setLoading(false);
       }
     },

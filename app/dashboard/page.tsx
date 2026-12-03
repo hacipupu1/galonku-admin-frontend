@@ -14,7 +14,7 @@ import {
   WalletCards,
 } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://172.20.10.2:5000/api";
 const BASE_HOST = API_URL.replace(/\/api\/?$/, "");
 const STORAGE_ORDERS_KEY = "galonku_orders_v1";
 
