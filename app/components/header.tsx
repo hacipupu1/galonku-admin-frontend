@@ -1,12 +1,7 @@
 'use client';
 
- feature/fira
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-
-import React, { useState, useRef, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
- main
 import {
   Search,
   Bell,
@@ -50,19 +45,14 @@ interface HeaderProps {
   onSearchSubmit?: (query: string, category?: SearchCategory) => void;
   onSelectSearchResult?: (item: SearchableItem) => void;
   onCreateOrder?: (order: PesananBaru) => void;
-  /** Route halaman manajemen pesanan */
   ordersRoute?: string;
-  /** Route halaman kurir (opsional; jika kosong akan mengarah ke ordersRoute) */
   courierRoute?: string;
-  /** Item pencarian tambahan dari luar komponen */
   searchItems?: SearchableItem[];
-  /** Jika true, tidak akan pindah halaman saat mencari; langsung filter di halaman aktif */
   stayOnCurrentPage?: boolean;
 }
 
 const STORAGE_ORDERS_KEY = 'galonku_orders_v1';
 
-// Data awal disesuaikan dengan nomor pesanan & data di tabel halaman
 const DEFAULT_SEARCH_ITEMS: SearchableItem[] = [
   {
     id: 'ORD-8910',
@@ -351,7 +341,6 @@ function mapOrderToSearchItems(order: PesananBaru): SearchableItem[] {
   return [orderItem, customerItem];
 }
 
-// Memfilter baris tabel / kartu di halaman aktif supaya hanya orderan yang cocok saja yang tampil
 function applyLiveTableFilter(rawQuery: string, category: SearchCategory) {
   if (typeof document === 'undefined') return;
 
@@ -399,28 +388,19 @@ export default function Header({
   stayOnCurrentPage = true,
 }: HeaderProps) {
   const pathname = usePathname() || '';
- feature/fira
   const router = useRouter();
 
-  // 1. State Pencarian Global Interaktif
-
-
-  // 1. State Pencarian
- main
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<SearchCategory>('semua');
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
-  // 2. Pesanan baru yang dibuat user agar otomatis bisa dicari
   const [createdOrders, setCreatedOrders] = useState<PesananBaru[]>([]);
 
-  // 3. State Notifikasi (default 3 terbaru, bisa expand ke notif lama)
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
-  // 4. State Modal Buat Pesanan
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [pelanggan, setPelanggan] = useState('');
   const [alamat, setAlamat] = useState('');
@@ -456,16 +436,12 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
- feature/fira
-  // Bersihkan filter tabel otomatis saat unmount
   useEffect(() => {
     return () => {
       applyLiveTableFilter('', 'semua');
     };
   }, []);
 
-  // Sembunyikan header saat berada di halaman login atau root redirect
- main
   if (pathname === '/login' || pathname === '/') {
     return null;
   }
@@ -475,7 +451,6 @@ export default function Header({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Gabungkan pesanan baru + data bawaan + item yang ada di tabel halaman saat ini
   const allSearchableItems = useMemo(() => {
     const dynamicItems = createdOrders.flatMap(mapOrderToSearchItems);
 
@@ -501,9 +476,10 @@ export default function Header({
               kategori: 'pesanan',
               judul: `#${cleanCode}`,
               subjudul: lines.slice(1, 4).join(' • ') || `Pesanan #${cleanCode}`,
-              badge: lines.find((l) =>
-                ['Diantar', 'Diproses', 'Selesai', 'Menunggu Kurir'].includes(l)
-              ) || 'Aktif',
+              badge:
+                lines.find((l) =>
+                  ['Diantar', 'Diproses', 'Selesai', 'Menunggu Kurir'].includes(l)
+                ) || 'Aktif',
               keywords: [
                 cleanCode.toLowerCase(),
                 `#${cleanCode.toLowerCase()}`,
@@ -512,7 +488,7 @@ export default function Header({
             });
           }
         } else if (text && idx < 20) {
-          // Fallback ringan jika baris bukan ORD-...
+          // Abaikan baris non-order
         }
       });
     }
@@ -520,7 +496,6 @@ export default function Header({
     return [...dynamicItems, ...domOrderItems, ...searchItems];
   }, [createdOrders, searchItems, search]);
 
-  // Filter cerdas berdasarkan kategori & kata kunci
   const filteredResults = useMemo(() => {
     const q = search.trim().toLowerCase();
     return allSearchableItems.filter((item) => {
@@ -561,7 +536,6 @@ export default function Header({
     }
   };
 
-  // Saat user memilih salah satu hasil dari dropdown -> langsung tampilkan orderan itu saja di halaman ini
   const handlePickResult = (item: SearchableItem) => {
     const searchTerm =
       item.kategori === 'kurir' ? item.judul : item.id || item.judul;
@@ -573,7 +547,6 @@ export default function Header({
     triggerToast(`Menampilkan hasil untuk: ${item.judul}`);
   };
 
-  // Saat user menekan Enter -> tutup dropdown & tampilkan orderan yang cocok saja di halaman ini
   const executeGlobalSearch = (queryValue: string) => {
     const trimmed = queryValue.trim();
     if (!trimmed) {
@@ -687,7 +660,6 @@ export default function Header({
         ref={headerRef}
         className="sticky top-0 z-40 flex h-[72px] w-full items-center justify-between border-b border-[#EEF0F5] bg-white/95 px-4 backdrop-blur sm:px-6"
       >
-        {/* Toast feedback ringan saat aksi berhasil */}
         {toastMessage && (
           <div className="flex items-center gap-2 rounded-xl bg-[#131B2E] px-3.5 py-2 text-xs font-medium text-white shadow-lg">
             <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
@@ -696,7 +668,6 @@ export default function Header({
         )}
 
         <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
-          {/* Tombol cepat reset filter saat sedang mencari */}
           {search.trim() && (
             <button
               type="button"
@@ -708,7 +679,7 @@ export default function Header({
             </button>
           )}
 
-          {/* 1. SEARCH INTERAKTIF (#ORD-..., PELANGGAN, KURIR + PESANAN BARU) */}
+          {/* 1. SEARCH INTERAKTIF */}
           <div className="relative w-[210px] sm:w-[310px]">
             <Search
               size={16}
@@ -772,7 +743,6 @@ export default function Header({
               </button>
             )}
 
-            {/* Dropdown Interaktif dengan Tab Kategori & Hasil Instan */}
             {showSearchDropdown && (
               <div className="absolute right-0 mt-2 w-[320px] rounded-2xl border border-[#EEF0F5] bg-white p-2.5 shadow-xl sm:left-0 sm:right-auto sm:w-[375px]">
                 <div className="mb-2 flex items-center gap-1 overflow-x-auto rounded-xl bg-[#F2F4FA] p-1">
@@ -877,7 +847,7 @@ export default function Header({
             )}
           </div>
 
-          {/* 2. TOMBOL & POPOVER NOTIFIKASI (3 TERBARU + RIWAYAT LAMA) */}
+          {/* 2. NOTIFIKASI */}
           <div className="relative">
             <button
               type="button"
@@ -1000,7 +970,7 @@ export default function Header({
               <div>
                 <h2 className="text-base font-bold text-[#131B2E]">Buat Pesanan Galon</h2>
                 <p className="text-xs text-[#8A91A3]">
-                  Pesanan baru otomatis memakai format #ORD-... & bisa dicari
+                  Pesanan baru otomatis memakai format #ORD-... &amp; bisa dicari
                 </p>
               </div>
               <button
