@@ -1,10 +1,6 @@
 'use client';
 
- feature/fira
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-
 import React, { useState, useEffect, useCallback } from 'react';
- main
 import {
   Search,
   Check,
@@ -19,20 +15,9 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
-  RotateCw,
 } from 'lucide-react';
 
-const STORAGE_ORDERS_KEY = 'galonku_orders_v1';
-
-function ProductThumb({
-  src,
-  alt,
-  fallbackText,
-}: {
-  src: string;
-  alt: string;
-  fallbackText: string;
-}) {
+function ProductThumb({ src, alt, fallbackText }: { src: string; alt: string; fallbackText: string }) {
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -45,9 +30,7 @@ function ProductThumb({
           onError={() => setHasError(true)}
         />
       ) : (
-        <span className="font-bold text-[9px] text-blue-600 uppercase">
-          {fallbackText}
-        </span>
+        <span className="font-bold text-[9px] text-blue-600 uppercase">{fallbackText}</span>
       )}
     </div>
   );
@@ -66,7 +49,6 @@ interface OrderItem {
   image: string;
   fallback: string;
   total: string;
-  totalNumber: number;
   paymentMethod: string;
   paymentLabel: string;
   paymentStatus: string;
@@ -91,10 +73,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 36.000',
- feature/fira
-    totalNumber: 36000,
-
- main
     paymentMethod: 'qris',
     paymentLabel: 'QRIS',
     paymentStatus: 'Lunas',
@@ -117,10 +95,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/leminerale.png',
     fallback: 'Le M',
     total: 'Rp 89.000',
- feature/fira
-    totalNumber: 89000,
-
- main
     paymentMethod: 'bca',
     paymentLabel: 'BCA TF',
     paymentStatus: 'Lunas',
@@ -143,10 +117,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 18.000',
- feature/fira
-    totalNumber: 18000,
-
- main
     paymentMethod: 'cod',
     paymentLabel: 'COD (Tunai)',
     paymentStatus: 'COD',
@@ -169,10 +139,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 90.000',
- feature/fira
-    totalNumber: 90000,
-
- main
     paymentMethod: 'qris',
     paymentLabel: 'QRIS',
     paymentStatus: 'Lunas',
@@ -195,10 +161,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/cleo.png',
     fallback: 'Cleo',
     total: 'Rp 34.000',
- feature/fira
-    totalNumber: 34000,
-
- main
     paymentMethod: 'gopay',
     paymentLabel: 'GoPay',
     paymentStatus: 'Lunas',
@@ -221,10 +183,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/aqua.png',
     fallback: 'Aqua',
     total: 'Rp 68.000',
- feature/fira
-    totalNumber: 68000,
-
- main
     paymentMethod: 'bca',
     paymentLabel: 'BCA TF',
     paymentStatus: 'Lunas',
@@ -247,10 +205,6 @@ const DEFAULT_ORDERS: OrderItem[] = [
     image: '/vit.png',
     fallback: 'Vit',
     total: 'Rp 30.000',
- feature/fira
-    totalNumber: 30000,
-
- main
     paymentMethod: 'cod',
     paymentLabel: 'COD (Tunai)',
     paymentStatus: 'Refunded',
@@ -271,51 +225,18 @@ const formatRupiah = (angka: number) => {
   }).format(angka || 0);
 };
 
- feature/fira
-function resolveBrandMeta(productText: string) {
-  const lower = productText.toLowerCase();
-  if (lower.includes('minerale')) {
-    return { brand: 'leminerale', image: '/leminerale.png', fallback: 'Le M' };
-  }
-  if (lower.includes('cleo')) {
-    return { brand: 'cleo', image: '/cleo.png', fallback: 'Cleo' };
-  }
-  if (lower.includes('vit')) {
-    return { brand: 'vit', image: '/vit.png', fallback: 'Vit' };
-  }
-  return { brand: 'aqua', image: '/aqua.png', fallback: 'Aqua' };
-}
-
-function resolveSpecificProductName(rawName: string): string {
-  const trimmed = (rawName || '').trim();
-  if (!trimmed || trimmed.toLowerCase() === 'pesanan galon') {
-    return 'Aqua 19L Refill';
-  }
-  return trimmed;
-}
-
-
- main
 export default function ManajemenPesananPage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
   const [orders, setOrders] = useState<OrderItem[]>(DEFAULT_ORDERS);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
- feature/fira
-
-  const [activeTab, setActiveTab] = useState<
-    'semua' | 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan'
-  >('semua');
-
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'semua' | 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan'>('semua');
- main
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGallon, setSelectedGallon] = useState('semua');
   const [selectedPayment, setSelectedPayment] = useState('semua');
 
-  // STATE PAGINATION
+  // STATE FITUR PAGINATION
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(3);
 
@@ -324,10 +245,7 @@ export default function ManajemenPesananPage() {
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [selectedCourierName, setSelectedCourierName] = useState('Pak Budi K.');
 
- feature/fira
-
   // Pemetaan data dari database ke format tabel UI
- main
   const mapBackendOrder = (item: any): OrderItem => {
     const rawStatus = (item.status || 'pending').toLowerCase();
     let normalizedStatus = 'konfirmasi';
@@ -352,16 +270,6 @@ export default function ManajemenPesananPage() {
       statusBg = 'bg-red-50 text-red-600 border-red-200';
     }
 
- feature/fira
-    const rawProductName =
-      item.productSummary || item.items?.[0]?.product?.name || 'Aqua 19L Refill';
-    const productName = resolveSpecificProductName(rawProductName);
-    const meta = resolveBrandMeta(productName);
-
-    const totalNominal = Number(
-      item.totalAmount ?? item.total_amount ?? item.total_price ?? 0
-    );
-
     const productName = item.productSummary || item.items?.[0]?.product?.name || 'Pesanan Galon';
     const lowerProduct = productName.toLowerCase();
     let brand = 'aqua';
@@ -382,40 +290,12 @@ export default function ManajemenPesananPage() {
     }
 
     const totalNominal = Number(item.totalAmount ?? item.total_amount ?? item.total_price ?? 0);
- main
     const createdDate = item.createdAt || item.created_at;
 
     return {
       rawId: Number(item.id),
       id: `#ORD-${item.id}`,
       time: createdDate
- feature/fira
-        ? new Date(createdDate).toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-          }) + ' WIB'
-        : 'Baru saja',
-      customerName:
-        item.customerName ||
-        item.user?.name ||
-        `Pelanggan #${item.userId || item.user_id || '-'}`,
-      customerPhone:
-        item.customerPhone || item.user?.phone || '0812-0000-0000',
-      customerAddress:
-        item.address || item.shippingAddress || 'Alamat terdaftar di sistem',
-      product: productName,
-      productNote: item.items ? `${item.items.length} item produk` : 'Refill / Galon',
-      productBrand: meta.brand,
-      image: meta.image,
-      fallback: meta.fallback,
-      total: formatRupiah(totalNominal),
-      totalNumber: totalNominal,
-      paymentMethod: (
-        item.paymentMethod ||
-        item.payment_method ||
-        'qris'
-      ).toLowerCase(),
-
         ? new Date(createdDate).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
         : 'Baru saja',
       customerName: item.customerName || item.user?.name || `Pelanggan #${item.userId || item.user_id || '-'}`,
@@ -428,83 +308,12 @@ export default function ManajemenPesananPage() {
       fallback: fb,
       total: formatRupiah(totalNominal),
       paymentMethod: (item.paymentMethod || item.payment_method || 'qris').toLowerCase(),
- main
       paymentLabel: item.paymentMethod || item.payment_method || 'QRIS',
       paymentStatus: rawStatus === 'selesai' ? 'Lunas' : 'Terverifikasi',
       paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       status: normalizedStatus,
       statusLabel,
       statusBg,
- feature/fira
-      courier:
-        normalizedStatus === 'diantar' || normalizedStatus === 'selesai'
-          ? 'Kurir Depo'
-          : null,
-      courierDetail:
-        normalizedStatus === 'diantar'
-          ? 'Dalam perjalanan'
-          : normalizedStatus === 'selesai'
-          ? 'Terkirim'
-          : null,
-    };
-  };
-
-  const mapLocalCreatedOrder = (item: any, index: number): OrderItem => {
-    const cleanId = String(item.id || `ORD-NEW-${index + 1}`).replace(/^#/, '');
-    const productText = resolveSpecificProductName(
-      `${item.jumlah || 1}x ${item.produk || item.product || 'Aqua 19L'}`
-    );
-    const meta = resolveBrandMeta(productText);
-    const priceNum = Number(item.total || item.priceNumber || 0);
-
-    return {
-      id: `#${cleanId}`,
-      time: 'Baru saja',
-      customerName: item.pelanggan || item.customer || 'Pelanggan Baru',
-      customerPhone: item.telepon || '0812-0000-0000',
-      customerAddress: item.alamat || item.address || 'Alamat pengiriman baru',
-      product: productText,
-      productNote: `Kurir: ${item.kurir || 'Belum ditugaskan'}`,
-      productBrand: meta.brand,
-      image: meta.image,
-      fallback: meta.fallback,
-      total: formatRupiah(priceNum),
-      totalNumber: priceNum,
-      paymentMethod: 'qris',
-      paymentLabel: 'QRIS',
-      paymentStatus: 'Terverifikasi',
-      paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      status: 'konfirmasi',
-      statusLabel: '• Menunggu Konfirmasi',
-      statusBg: 'bg-amber-50 text-amber-700 border-amber-200',
-      courier: item.kurir || null,
-      courierDetail: item.kurir ? 'Ditugaskan baru' : null,
-    };
-  };
-
-  const mergeLocalCreatedOrders = useCallback((baseList: OrderItem[]) => {
-    try {
-      const rawSaved = localStorage.getItem(STORAGE_ORDERS_KEY);
-      if (!rawSaved) return baseList;
-      const parsed = JSON.parse(rawSaved);
-      if (!Array.isArray(parsed) || parsed.length === 0) return baseList;
-
-      const mapped = parsed.map(mapLocalCreatedOrder);
-      const existingIds = new Set(baseList.map((o) => o.id.toUpperCase()));
-      const uniqueNew = mapped.filter((o) => !existingIds.has(o.id.toUpperCase()));
-      return [...uniqueNew, ...baseList];
-    } catch {
-      return baseList;
-    }
-  }, []);
-
-  const fetchOrdersFromBackend = useCallback(async () => {
-    try {
-      const token =
-        typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (!token) {
-        setOrders((prev) => mergeLocalCreatedOrders(prev));
-
       courier: normalizedStatus === 'diantar' || normalizedStatus === 'selesai' ? 'Kurir Depo' : null,
       courierDetail: normalizedStatus === 'diantar' ? 'Dalam perjalanan' : normalizedStatus === 'selesai' ? 'Terkirim' : null,
     };
@@ -512,14 +321,9 @@ export default function ManajemenPesananPage() {
 
   // Fetch data dari GET /api/orders/manage/all
   const fetchOrdersFromBackend = useCallback(async () => {
-    setIsRefreshing(true);
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (!token) {
-        setIsRefreshing(false);
- main
-        return;
-      }
+      if (!token) return;
 
       const res = await fetch(`${API_URL}/orders/manage/all`, {
         headers: {
@@ -532,68 +336,20 @@ export default function ManajemenPesananPage() {
         const json = await res.json();
         const rawList = Array.isArray(json.data) ? json.data : [];
         if (rawList.length > 0) {
- feature/fira
-          setOrders(mergeLocalCreatedOrders(rawList.map(mapBackendOrder)));
-        } else {
-          setOrders((prev) => mergeLocalCreatedOrders(prev));
-        }
-        setIsLiveConnected(true);
-      } else {
-        setOrders((prev) => mergeLocalCreatedOrders(prev));
-      }
-    } catch (error) {
-      console.error('Gagal memuat data pesanan:', error);
-      setOrders((prev) => mergeLocalCreatedOrders(prev));
-    }
-  }, [API_URL, mergeLocalCreatedOrders]);
-
-  useEffect(() => {
-    fetchOrdersFromBackend();
-
-    const onGlobalSearch = (e: Event) => {
-      const customEvent = e as CustomEvent<{ query: string; category: string }>;
-      if (typeof customEvent.detail?.query === 'string') {
-        setSearchQuery(customEvent.detail.query);
-      }
-    };
-
-    const onOrderCreated = (e: Event) => {
-      const customEvent = e as CustomEvent<any>;
-      if (customEvent.detail) {
-        const mappedNew = mapLocalCreatedOrder(customEvent.detail, 0);
-        setOrders((prev) => {
-          if (prev.some((o) => o.id.toUpperCase() === mappedNew.id.toUpperCase())) {
-            return prev;
-          }
-          return [mappedNew, ...prev];
-        });
-        setCurrentPage(1);
-      }
-    };
-
-    window.addEventListener('galonku:global-search', onGlobalSearch);
-    window.addEventListener('galonku:order-created', onOrderCreated);
-    return () => {
-      window.removeEventListener('galonku:global-search', onGlobalSearch);
-      window.removeEventListener('galonku:order-created', onOrderCreated);
-    };
-
           setOrders(rawList.map(mapBackendOrder));
         }
         setIsLiveConnected(true);
       }
     } catch (error) {
       console.error('Gagal memuat data pesanan:', error);
-    } finally {
-      setTimeout(() => setIsRefreshing(false), 400);
     }
   }, [API_URL]);
 
   useEffect(() => {
     fetchOrdersFromBackend();
- main
   }, [fetchOrdersFromBackend]);
 
+  // Reset ke halaman 1 jika user mengubah pencarian/filter
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedGallon, selectedPayment, activeTab]);
@@ -656,13 +412,7 @@ export default function ManajemenPesananPage() {
 
         if (res.ok) {
           setShowAssignModal(false);
- feature/fira
-          alert(
-            `Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`
-          );
-
           alert(`Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`);
- main
           fetchOrdersFromBackend();
           return;
         }
@@ -686,42 +436,8 @@ export default function ManajemenPesananPage() {
       )
     );
     setShowAssignModal(false);
-    alert(
-      `Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`
-    );
+    alert(`Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`);
   };
-
- feature/fira
-  // Perhitungan dinamis untuk 4 kotak KPI & tab
-  const kpiStats = useMemo(() => {
-    const totalPesanan = orders.length;
-    const perluKonfirmasi = orders.filter((o) => o.status === 'konfirmasi').length;
-    const diproses = orders.filter((o) => o.status === 'diproses').length;
-    const sedangDiantar = orders.filter((o) => o.status === 'diantar').length;
-    const selesai = orders.filter((o) => o.status === 'selesai').length;
-    const dibatalkan = orders.filter((o) => o.status === 'dibatalkan').length;
-
-    const totalOmzetAngka = orders
-      .filter((o) => o.status !== 'dibatalkan')
-      .reduce(
-        (acc, o) =>
-          acc +
-          (typeof o.totalNumber === 'number'
-            ? o.totalNumber
-            : Number(String(o.total || '0').replace(/\D/g, '')) || 0),
-        0
-      );
-
-    return {
-      totalPesanan,
-      perluKonfirmasi,
-      diproses,
-      sedangDiantar,
-      selesai,
-      dibatalkan,
-      totalOmzet: formatRupiah(totalOmzetAngka),
-    };
-  }, [orders]);
 
   // Hitung badge tab dinamis saat API Connected
   const countAll = isLiveConnected ? orders.length : 48;
@@ -730,7 +446,6 @@ export default function ManajemenPesananPage() {
   const countDiantar = isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 1;
   const countSelesai = isLiveConnected ? orders.filter((o) => o.status === 'selesai').length : 43;
   const countDibatalkan = isLiveConnected ? orders.filter((o) => o.status === 'dibatalkan').length : 1;
- main
 
   // Filter Data Utama
   const filteredOrders = orders.filter((o) => {
@@ -751,23 +466,19 @@ export default function ManajemenPesananPage() {
       matchPayment = o.paymentMethod === selectedPayment;
     }
 
-    const q = searchQuery.toLowerCase();
     const matchSearch =
-      !q ||
-      o.id.toLowerCase().includes(q) ||
-      o.customerName.toLowerCase().includes(q) ||
+      o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       o.customerPhone.includes(searchQuery) ||
-      o.customerAddress.toLowerCase().includes(q) ||
-      o.product.toLowerCase().includes(q);
+      o.product.toLowerCase().includes(searchQuery.toLowerCase());
 
     return matchTab && matchGallon && matchPayment && matchSearch;
   });
 
   // LOGIKA PEMBAGIAN HALAMAN (SLICING PAGINATION)
   const totalItems = filteredOrders.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
+  const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
   const paginatedOrders = filteredOrders.slice(startIndex, startIndex + itemsPerPage);
 
@@ -790,165 +501,86 @@ export default function ManajemenPesananPage() {
             Kelola, verifikasi, dan pantau status transaksi pemesanan galon pelanggan secara real-time.
           </p>
         </div>
- feature/fira
-
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={fetchOrdersFromBackend}
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer"
-          >
-            <RotateCw className={`w-3.5 h-3.5 text-blue-600 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => alert('Mengunduh Laporan Pesanan (CSV/Excel)...')}
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-blue-600" />
-            <span>Ekspor (CSV/Excel)</span>
-          </button>
-        </div>
- main
       </div>
 
-      {/* 2. TOP KPI CARDS (INTERAKTIF & NYAMBUNG) */}
+      {/* 2. TOP KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <button
-          type="button"
-          onClick={() => setActiveTab('semua')}
-          className={`text-left bg-white p-4 rounded-2xl border shadow-sm flex flex-col justify-between transition cursor-pointer ${
-            activeTab === 'semua'
-              ? 'border-blue-500 ring-2 ring-blue-500/15'
-              : 'border-slate-100 hover:border-blue-200'
-          }`}
-        >
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                TOTAL PESANAN HARI INI
-              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL PESANAN HARI INI</span>
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                 <ShoppingBag className="w-4 h-4" />
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
- feature/fira
-              <span className="text-2xl font-bold text-slate-900">
-                {kpiStats.totalPesanan}
-              </span>
-
               <span className="text-2xl font-bold text-slate-900">{isLiveConnected ? orders.length : 48}</span>
- main
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">
-              ↗ {kpiStats.selesai} selesai
-            </span>
-            <span className="text-[10px] font-semibold text-blue-600">
-              Lihat semua →
+              ↗ +14% dibanding kemarin
             </span>
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('konfirmasi')}
-          className={`text-left bg-white p-4 rounded-2xl border shadow-sm flex flex-col justify-between transition cursor-pointer ${
-            activeTab === 'konfirmasi'
-              ? 'border-red-500 ring-2 ring-red-500/15'
-              : 'border-slate-100 hover:border-red-200'
-          }`}
-        >
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider">
-                PERLU KONFIRMASI
-              </span>
+              <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider">PERLU KONFIRMASI</span>
               <div className="p-2.5 bg-red-50 text-red-600 rounded-xl">
                 <Clock className="w-4 h-4" />
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-bold text-red-600">
- feature/fira
-                {kpiStats.perluKonfirmasi}
-
                 {isLiveConnected ? orders.filter((o) => o.status === 'konfirmasi').length : 4}
- main
               </span>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-red-600 bg-red-50 px-2 py-0.5 rounded-md font-semibold">
-              ⚡ Menunggu konfirmasi
-            </span>
-            <span className="text-[10px] font-semibold text-red-600">
-              Filter →
+              ⚡ Respon &lt; 5 mnt
             </span>
           </div>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('diantar')}
-          className={`text-left bg-white p-4 rounded-2xl border shadow-sm flex flex-col justify-between transition cursor-pointer ${
-            activeTab === 'diantar'
-              ? 'border-cyan-500 ring-2 ring-cyan-500/15'
-              : 'border-slate-100 hover:border-cyan-200'
-          }`}
-        >
+        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                SEDANG DIANTAR
-              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">SEDANG DIANTAR</span>
               <div className="p-2.5 bg-cyan-50 text-cyan-600 rounded-xl">
                 <Truck className="w-4 h-4" />
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-2xl font-bold text-slate-900">
- feature/fira
-                {kpiStats.sedangDiantar}
-
                 {isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 5}
- main
               </span>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md font-semibold">
-              🛵 {kpiStats.diproses} diproses depo
-            </span>
-            <span className="text-[10px] font-semibold text-cyan-700">
-              Pantau →
+              🛵 4 Armada aktif
             </span>
           </div>
-        </button>
+        </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                TOTAL OMZET TERCATAT
-              </span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL OMZET TERCATAT</span>
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                 <Wallet className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-1">
-              <span className="text-2xl font-bold text-slate-900">
-                {kpiStats.totalOmzet}
-              </span>
+              <span className="text-2xl font-bold text-slate-900">Rp 864.000</span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">
-              🛡️ Nyambung dengan {kpiStats.totalPesanan} pesanan
+              🛡️ 92% Lunas
             </span>
           </div>
         </div>
@@ -966,19 +598,8 @@ export default function ManajemenPesananPage() {
           }`}
         >
           <span>Semua</span>
- feature/fira
-          <span
-            className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-              activeTab === 'semua'
-                ? 'bg-blue-700 text-white'
-                : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {kpiStats.totalPesanan}
-
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] ${activeTab === 'semua' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {countAll}
- main
           </span>
         </button>
 
@@ -993,11 +614,7 @@ export default function ManajemenPesananPage() {
         >
           <span>Menunggu Konfirmasi</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-red-100 text-red-600 font-bold">
- feature/fira
-            {kpiStats.perluKonfirmasi}
-
             {countKonfirmasi}
- main
           </span>
         </button>
 
@@ -1012,11 +629,7 @@ export default function ManajemenPesananPage() {
         >
           <span>Diproses Depo</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-100 text-slate-700 font-bold">
- feature/fira
-            {kpiStats.diproses}
-
             {countDiproses}
- main
           </span>
         </button>
 
@@ -1031,11 +644,7 @@ export default function ManajemenPesananPage() {
         >
           <span>Dalam Pengantaran</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-cyan-100 text-cyan-700 font-bold">
- feature/fira
-            {kpiStats.sedangDiantar}
-
             {countDiantar}
- main
           </span>
         </button>
 
@@ -1050,11 +659,7 @@ export default function ManajemenPesananPage() {
         >
           <span>Selesai</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-100 text-emerald-700 font-bold">
- feature/fira
-            {kpiStats.selesai}
-
             {countSelesai}
- main
           </span>
         </button>
 
@@ -1069,23 +674,19 @@ export default function ManajemenPesananPage() {
         >
           <span>Dibatalkan</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-100 text-slate-600 font-bold">
- feature/fira
-            {kpiStats.dibatalkan}
-
             {countDibatalkan}
- main
           </span>
         </button>
       </div>
 
-      {/* 4. SEARCH & DROPDOWN FILTER BAR */}
+      {/* 4. SEARCH & DROPDOWN FILTER BAR (Tombol ikon filter dihapus) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mb-6">
         <div className="md:col-span-6 relative">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari berdasarkan No. Order (#ORD-...), nama pelanggan, galon..."
+            placeholder="Cari berdasarkan No. Order (#ORD-...), nama..."
             className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:outline-none focus:border-blue-500 shadow-sm"
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -1152,19 +753,13 @@ export default function ManajemenPesananPage() {
                       >
                         {order.id}
                       </span>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">
-                        {order.time}
-                      </span>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">{order.time}</span>
                     </td>
 
                     {/* KOLOM 2: PELANGGAN & LOKASI */}
                     <td className="py-3.5 px-4 align-top">
-                      <span className="font-bold text-slate-900 block text-xs">
-                        {order.customerName}
-                      </span>
-                      <span className="text-[10px] text-slate-400 block">
-                        {order.customerPhone}
-                      </span>
+                      <span className="font-bold text-slate-900 block text-xs">{order.customerName}</span>
+                      <span className="text-[10px] text-slate-400 block">{order.customerPhone}</span>
                       <span className="text-[10px] text-slate-500 block mt-0.5 line-clamp-1 max-w-[180px]">
                         {order.customerAddress}
                       </span>
@@ -1173,11 +768,7 @@ export default function ManajemenPesananPage() {
                     {/* KOLOM 3: ITEM PESANAN */}
                     <td className="py-3.5 px-4 align-top">
                       <div className="flex items-start gap-2.5">
-                        <ProductThumb
-                          src={order.image}
-                          alt={order.product}
-                          fallbackText={order.fallback}
-                        />
+                        <ProductThumb src={order.image} alt={order.product} fallbackText={order.fallback} />
                         <div className="min-w-0">
                           <span className="font-bold text-slate-800 block text-xs whitespace-nowrap">
                             {order.product}
@@ -1191,21 +782,15 @@ export default function ManajemenPesananPage() {
 
                     {/* KOLOM 4: TAGIHAN & BAYAR */}
                     <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                      <span className="font-bold text-slate-900 block text-xs">
-                        {order.total}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border mt-1 ${order.paymentBg}`}
-                      >
+                      <span className="font-bold text-slate-900 block text-xs">{order.total}</span>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border mt-1 ${order.paymentBg}`}>
                         ✓ {order.paymentLabel} - {order.paymentStatus}
                       </span>
                     </td>
 
                     {/* KOLOM 5: STATUS */}
                     <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${order.statusBg}`}
-                      >
+                      <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${order.statusBg}`}>
                         {order.statusLabel}
                       </span>
                     </td>
@@ -1218,20 +803,11 @@ export default function ManajemenPesananPage() {
                             {order.courier.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <span className="font-bold text-slate-800 block text-xs">
-                              {order.courier}
-                            </span>
-                            <span className="text-[10px] text-slate-400 block">
-                              {order.courierDetail}
-                            </span>
+                            <span className="font-bold text-slate-800 block text-xs">{order.courier}</span>
+                            <span className="text-[10px] text-slate-400 block">{order.courierDetail}</span>
                           </div>
                         </div>
- feature/fira
-                      ) : order.status === 'konfirmasi' ||
-                        order.status === 'diproses' ? (
-
                       ) : order.status === 'konfirmasi' || order.status === 'diproses' ? (
- main
                         <button
                           type="button"
                           onClick={() => {
@@ -1279,10 +855,7 @@ export default function ManajemenPesananPage() {
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan={7}
-                    className="py-12 text-center text-slate-400 font-medium"
-                  >
+                  <td colSpan={7} className="py-12 text-center text-slate-400 font-medium">
                     Tidak ada pesanan yang sesuai dengan filter pencarian.
                   </td>
                 </tr>
@@ -1295,9 +868,7 @@ export default function ManajemenPesananPage() {
         <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span>
-              Menampilkan{' '}
-              <strong>{totalItems === 0 ? 0 : startIndex + 1}-{endIndex}</strong> dari{' '}
-              <strong>{totalItems}</strong> pesanan
+              Menampilkan <strong>{totalItems === 0 ? 0 : startIndex + 1}-{endIndex}</strong> dari <strong>{totalItems}</strong> pesanan
             </span>
             <span className="text-slate-300">•</span>
             <span>Baris per halaman:</span>
@@ -1316,10 +887,11 @@ export default function ManajemenPesananPage() {
             </select>
           </div>
 
+          {/* TOMBOL-TOMBOL NAVIGASI HALAMAN */}
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={safeCurrentPage === 1}
+              disabled={currentPage === 1}
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
@@ -1332,7 +904,7 @@ export default function ManajemenPesananPage() {
                 type="button"
                 onClick={() => setCurrentPage(pageNum)}
                 className={`w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center transition cursor-pointer ${
-                  safeCurrentPage === pageNum
+                  currentPage === pageNum
                     ? 'bg-[#2563EB] text-white shadow-sm'
                     : 'border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
                 }`}
@@ -1343,10 +915,8 @@ export default function ManajemenPesananPage() {
 
             <button
               type="button"
-              disabled={safeCurrentPage === totalPages || totalItems === 0}
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-              }
+              disabled={currentPage === totalPages || totalPages === 0}
+              onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
               className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
@@ -1374,18 +944,12 @@ export default function ManajemenPesananPage() {
 
             <form onSubmit={handleAssignCourier} className="space-y-4 text-xs">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <span className="text-slate-500 block">
-                  Pelanggan: <strong>{selectedOrder.customerName}</strong>
-                </span>
-                <span className="text-slate-500 block mt-0.5">
-                  Alamat: {selectedOrder.customerAddress}
-                </span>
+                <span className="text-slate-500 block">Pelanggan: <strong>{selectedOrder.customerName}</strong></span>
+                <span className="text-slate-500 block mt-0.5">Alamat: {selectedOrder.customerAddress}</span>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">
-                  Pilih Armada Kurir
-                </label>
+                <label className="block text-slate-700 font-semibold mb-1">Pilih Armada Kurir</label>
                 <select
                   value={selectedCourierName}
                   onChange={(e) => setSelectedCourierName(e.target.value)}
@@ -1426,9 +990,7 @@ export default function ManajemenPesananPage() {
                 <h3 className="font-bold text-slate-900 text-base">
                   Detail Pesanan {selectedOrder.id}
                 </h3>
-                <span className="text-[10px] text-slate-400">
-                  Waktu: {selectedOrder.time}
-                </span>
+                <span className="text-[10px] text-slate-400">Waktu: {selectedOrder.time}</span>
               </div>
               <button
                 type="button"
@@ -1441,48 +1003,30 @@ export default function ManajemenPesananPage() {
 
             <div className="space-y-4 text-xs">
               <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl">
-                <span className="font-bold text-blue-900 block mb-1">
-                  Informasi Pelanggan
-                </span>
-                <p className="text-slate-700 font-semibold">
-                  {selectedOrder.customerName} ({selectedOrder.customerPhone})
-                </p>
-                <p className="text-slate-500 mt-0.5">
-                  {selectedOrder.customerAddress}
-                </p>
+                <span className="font-bold text-blue-900 block mb-1">Informasi Pelanggan</span>
+                <p className="text-slate-700 font-semibold">{selectedOrder.customerName} ({selectedOrder.customerPhone})</p>
+                <p className="text-slate-500 mt-0.5">{selectedOrder.customerAddress}</p>
               </div>
 
               <div className="border border-slate-100 rounded-xl p-3 space-y-2">
                 <span className="font-bold text-slate-900 block">Item Produk</span>
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-slate-800">
-                      {selectedOrder.product}
-                    </p>
-                    <p className="text-[10px] text-slate-400">
-                      {selectedOrder.productNote}
-                    </p>
+                    <p className="font-semibold text-slate-800">{selectedOrder.product}</p>
+                    <p className="text-[10px] text-slate-400">{selectedOrder.productNote}</p>
                   </div>
-                  <span className="font-bold text-slate-900">
-                    {selectedOrder.total}
-                  </span>
+                  <span className="font-bold text-slate-900">{selectedOrder.total}</span>
                 </div>
               </div>
 
               <div className="flex justify-between items-center pt-2">
                 <div>
-                  <span className="text-slate-400 block text-[10px]">
-                    Metode Pembayaran
-                  </span>
-                  <span className="font-semibold text-slate-700">
-                    {selectedOrder.paymentLabel} ({selectedOrder.paymentStatus})
-                  </span>
+                  <span className="text-slate-400 block text-[10px]">Metode Pembayaran</span>
+                  <span className="font-semibold text-slate-700">{selectedOrder.paymentLabel} ({selectedOrder.paymentStatus})</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">Kurir</span>
-                  <span className="font-semibold text-slate-700">
-                    {selectedOrder.courier || '-'}
-                  </span>
+                  <span className="font-semibold text-slate-700">{selectedOrder.courier || '-'}</span>
                 </div>
               </div>
             </div>
