@@ -442,10 +442,6 @@ export default function Header({
     };
   }, []);
 
-  if (pathname === '/login' || pathname === '/') {
-    return null;
-  }
-
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
@@ -653,6 +649,10 @@ export default function Header({
     setJumlah(1);
     triggerToast(`Pesanan #${orderId} tersimpan & siap dicari!`);
   };
+
+  if (pathname === '/login' || pathname === '/') {
+    return null;
+  }
 
   return (
     <>

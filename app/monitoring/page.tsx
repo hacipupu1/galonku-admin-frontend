@@ -2,8 +2,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Plus,
-  RotateCw,
   Search,
   Users,
   Zap,
@@ -284,16 +282,6 @@ export default function MonitoringPage() {
   const [sortBy, setSortBy] = useState<'sla' | 'terbaru' | 'muatan'>('sla');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [refreshing, setRefreshing] = useState(false);
-
-  // Modal Tambah Armada Kurir
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newCourierForm, setNewCourierForm] = useState({
-    courierName: '',
-    vehicle: '',
-    courierPhone: '',
-    depoInfo: 'Depo JKT-04',
-  });
 
   // Modal Detail Pengantaran
   const [selectedDelivery, setSelectedDelivery] = useState<DeliveryItem | null>(null);
@@ -336,80 +324,63 @@ export default function MonitoringPage() {
     };
   }, []);
 
-  const fetchDeliveriesFromBackend = async (showNotif = false) => {
-    setRefreshing(true);
-    try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch(`${API_URL}/couriers/orders`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : json.data || [];
-
-        if (rows.length > 0) {
-          const mappedFromDb: DeliveryItem[] = rows.map((row: any, idx: number) => {
-            const rawStatus = String(row.status || 'diproses').toLowerCase();
-            const mappedStatus: DeliveryStatus =
-              rawStatus === 'selesai'
-                ? 'selesai'
-                : rawStatus === 'dikirim'
-                ? 'diantar'
-                : 'diproses';
-
-            const createdDate = row.createdAt ? new Date(row.createdAt) : new Date();
-            const timeStr =
-              createdDate.toLocaleTimeString('id-ID', {
-                hour: '2-digit',
-                minute: '2-digit',
-              }) + ' WIB';
-
-            return {
-              id: String(row.id),
-              orderNo: `#ORD-${row.id}`,
-              orderNumeric: Number(row.id) || 9000 + idx,
-              time: timeStr,
-              courierName: row.courierName || 'Belum Ditugaskan',
-              courierPhone: row.courierPhone || '0812-0000-xxxx',
-              vehicle: row.vehicle || 'Armada Motor Depo',
-              addressTitle: row.address || row.shippingAddress || 'Alamat Pelanggan GalonKu',
-              customerInfo: row.customerName || `Pelanggan #${row.userId || row.id}`,
-              note: row.note || `Total: Rp ${Number(row.totalPrice || 0).toLocaleString('id-ID')}`,
-              itemCount: `${row.totalItems || 2} Galon`,
-              gallonQty: Number(row.totalItems || 2),
-              itemType: 'aqua',
-              etaMinutes: mappedStatus === 'selesai' ? 999 : mappedStatus === 'diantar' ? 10 : 25,
-              status: mappedStatus,
-              depoInfo: 'Depo JKT-04',
-            };
-          });
-
-          setDeliveries([...mappedFromDb, ...generateExtendedDeliveries()]);
-        }
-
-        if (showNotif) {
-          showToast('Data pengantaran berhasil disinkronkan dengan server');
-        }
-      } else if (showNotif) {
-        showToast('Data antrean pengantaran diperbarui');
-      }
-    } catch {
-      if (showNotif) {
-        showToast('Data antrean pengantaran diperbarui');
-      }
-    } finally {
-      setTimeout(() => setRefreshing(false), 400);
-    }
-  };
-
   useEffect(() => {
-    fetchDeliveriesFromBackend(false);
-  }, []);
+    const fetchDeliveriesFromBackend = async () => {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch(`${API_URL}/couriers/orders`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
 
-  const handleRefreshData = () => {
-    fetchDeliveriesFromBackend(true);
-  };
+        if (res.ok) {
+          const json = await res.json();
+          const rows = Array.isArray(json) ? json : json.data || [];
+
+          if (rows.length > 0) {
+            const mappedFromDb: DeliveryItem[] = rows.map((row: any, idx: number) => {
+              const rawStatus = String(row.status || 'diproses').toLowerCase();
+              const mappedStatus: DeliveryStatus =
+                rawStatus === 'selesai'
+                  ? 'selesai'
+                  : rawStatus === 'dikirim'
+                  ? 'diantar'
+                  : 'diproses';
+
+              const createdDate = row.createdAt ? new Date(row.createdAt) : new Date();
+              const timeStr =
+                createdDate.toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }) + ' WIB';
+
+              return {
+                id: String(row.id),
+                orderNo: `#ORD-${row.id}`,
+                orderNumeric: Number(row.id) || 9000 + idx,
+                time: timeStr,
+                courierName: row.courierName || 'Belum Ditugaskan',
+                courierPhone: row.courierPhone || '0812-0000-xxxx',
+                vehicle: row.vehicle || 'Armada Motor Depo',
+                addressTitle: row.address || row.shippingAddress || 'Alamat Pelanggan GalonKu',
+                customerInfo: row.customerName || `Pelanggan #${row.userId || row.id}`,
+                note: row.note || `Total: Rp ${Number(row.totalPrice || 0).toLocaleString('id-ID')}`,
+                itemCount: `${row.totalItems || 2} Galon`,
+                gallonQty: Number(row.totalItems || 2),
+                itemType: 'aqua',
+                etaMinutes: mappedStatus === 'selesai' ? 999 : mappedStatus === 'diantar' ? 10 : 25,
+                status: mappedStatus,
+                depoInfo: 'Depo JKT-04',
+              };
+            });
+
+            setDeliveries([...mappedFromDb, ...generateExtendedDeliveries()]);
+          }
+        }
+      } catch {}
+    };
+
+    fetchDeliveriesFromBackend();
+  }, []);
 
   const stats = useMemo(() => {
     const activeOrders = deliveries.filter((d) => d.status !== 'selesai');
@@ -528,45 +499,6 @@ export default function MonitoringPage() {
     showToast(`Status pengantaran diperbarui menjadi "${statusLabel}"`);
   };
 
-  const handleAddCourierSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCourierForm.courierName.trim() || !newCourierForm.vehicle.trim()) return;
-
-    const nextNum =
-      deliveries.reduce((max, item) => Math.max(max, item.orderNumeric), 8829) + 1;
-
-    const newItem: DeliveryItem = {
-      id: String(Date.now()),
-      orderNo: `#ORD-${nextNum}`,
-      orderNumeric: nextNum,
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
-      courierName: newCourierForm.courierName.trim(),
-      courierPhone: newCourierForm.courierPhone.trim() || '0812-0000-xxxx',
-      vehicle: newCourierForm.vehicle.trim(),
-      addressTitle: 'Siaga Antrean Depo Kebayoran',
-      customerInfo: 'Menunggu Penugasan Order',
-      note: 'Armada baru siap muat',
-      itemCount: '3 Galon Aqua',
-      gallonQty: 3,
-      itemType: 'aqua',
-      etaMinutes: 20,
-      status: 'diproses',
-      depoInfo: newCourierForm.depoInfo,
-    };
-
-    setDeliveries((prev) => [newItem, ...prev]);
-    setNewCourierForm({
-      courierName: '',
-      vehicle: '',
-      courierPhone: '',
-      depoInfo: 'Depo JKT-04',
-    });
-    setIsAddModalOpen(false);
-    setActiveTab('semua');
-    setCurrentPage(1);
-    showToast(`Armada kurir "${newItem.courierName}" berhasil ditambahkan!`);
-  };
-
   return (
     <main className="min-h-screen w-full bg-[#F8FAFC] p-6 pt-4 text-[#131B2E] antialiased">
       {toast && (
@@ -577,38 +509,17 @@ export default function MonitoringPage() {
       )}
 
       {/* HEADER PAGE */}
-      <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <div className="mb-1 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#0052FF]">
-            <Truck size={14} />
-            <span>Fleet Logistics &amp; Live Dispatch</span>
-          </div>
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[#131B2E]">
-            Monitoring Pengantaran
-          </h1>
-          <p className="mt-0.5 text-xs text-[#6D768A]">
-            Pelacakan armada kurir motor, status pengiriman pesanan, dan efisiensi rute depo secara langsung.
-          </p>
+      <div className="mb-6">
+        <div className="mb-1 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#0052FF]">
+          <Truck size={14} />
+          <span>Fleet Logistics &amp; Live Dispatch</span>
         </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="flex cursor-pointer items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-[#0052FF]/20 transition hover:bg-[#0047DE] active:scale-95"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Tambah Armada Kurir</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleRefreshData}
-            className="cursor-pointer rounded-xl border border-[#EEF0F5] bg-white p-2.5 text-[#596378] shadow-xs transition hover:bg-[#F4F6FD] active:scale-95"
-            title="Refresh Data"
-          >
-            <RotateCw className={`h-4 w-4 ${refreshing ? 'animate-spin text-[#0052FF]' : ''}`} />
-          </button>
-        </div>
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[#131B2E]">
+          Monitoring Pengantaran
+        </h1>
+        <p className="mt-0.5 text-xs text-[#6D768A]">
+          Pelacakan armada kurir motor, status pengiriman pesanan, dan efisiensi rute depo secara langsung.
+        </p>
       </div>
 
       {/* KPI CARDS */}
@@ -775,7 +686,7 @@ export default function MonitoringPage() {
         </div>
       </div>
 
-      {/* TABEL DAFTAR PENGANTARAN AKTIF (TANPA PROGRESS BAR) */}
+      {/* TABEL DAFTAR PENGANTARAN AKTIF */}
       <div className="overflow-hidden rounded-2xl border border-[#EEF0F5] bg-white shadow-xs">
         <div className="flex flex-col justify-between gap-2 border-b border-[#EEF0F5] p-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
@@ -994,108 +905,6 @@ export default function MonitoringPage() {
           </div>
         </div>
       </div>
-
-      {/* MODAL TAMBAH ARMADA KURIR */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[#EEF0F5] bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-[#EEF0F5] pb-3">
-              <div>
-                <h3 className="text-base font-extrabold text-[#131B2E]">
-                  Tambah Armada Kurir Baru
-                </h3>
-                <p className="text-[11px] text-[#69738A]">
-                  Daftarkan kurir motor siaga ke antrean dispatch depo
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#8A91A3] hover:bg-[#F4F6FD] hover:text-[#131B2E]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddCourierSubmit} className="space-y-3.5 text-xs">
-              <div>
-                <label className="mb-1 block font-bold text-[#293246]">Nama Lengkap Kurir</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Pak Ahmad Fauzi"
-                  value={newCourierForm.courierName}
-                  onChange={(e) =>
-                    setNewCourierForm({ ...newCourierForm, courierName: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-[#EEF0F5] px-3.5 py-2.5 text-[#131B2E] focus:border-[#0052FF] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block font-bold text-[#293246]">
-                  Jenis Motor &amp; Plat Nomor
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Honda Beat • B 4512 KLM"
-                  value={newCourierForm.vehicle}
-                  onChange={(e) =>
-                    setNewCourierForm({ ...newCourierForm, vehicle: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-[#EEF0F5] px-3.5 py-2.5 text-[#131B2E] focus:border-[#0052FF] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block font-bold text-[#293246]">No. HP / WhatsApp</label>
-                  <input
-                    type="text"
-                    placeholder="0812-xxxx-xxxx"
-                    value={newCourierForm.courierPhone}
-                    onChange={(e) =>
-                      setNewCourierForm({ ...newCourierForm, courierPhone: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#EEF0F5] px-3.5 py-2.5 text-[#131B2E] focus:border-[#0052FF] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold text-[#293246]">Penempatan Depo</label>
-                  <select
-                    value={newCourierForm.depoInfo}
-                    onChange={(e) =>
-                      setNewCourierForm({ ...newCourierForm, depoInfo: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-[#EEF0F5] bg-white px-3 py-2.5 font-bold text-[#131B2E] focus:border-[#0052FF] focus:outline-none"
-                  >
-                    <option value="Depo JKT-04">Depo JKT-04</option>
-                    <option value="Depo JKT-05">Depo JKT-05</option>
-                    <option value="Depo JKT-06">Depo JKT-06</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border border-[#EEF0F5] px-4 py-2.5 font-bold text-[#596378] hover:bg-[#F4F6FD]"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#0052FF] px-4 py-2.5 font-bold text-white shadow-sm hover:bg-[#0047DE]"
-                >
-                  Simpan Armada
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* MODAL DETAIL PENGANTARAN */}
       {selectedDelivery && (
