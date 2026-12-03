@@ -1228,7 +1228,8 @@ export default function KurirLapanganPage() {
               </p>
               <p>
                 <strong>Armada:</strong> {detailCourier.motor} ({detailCourier.plat})
-              </p>
+              </p> :wwq
+              
               <p>
                 <strong>No. Kontak:</strong> {detailCourier.phone}
               </p>
