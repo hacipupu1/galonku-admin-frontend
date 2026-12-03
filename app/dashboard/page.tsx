@@ -17,6 +17,7 @@ import {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://172.20.10.2:5000/api";
 const BASE_HOST = API_URL.replace(/\/api\/?$/, "");
 const STORAGE_ORDERS_KEY = "galonku_orders_v1";
+const STORAGE_PRODUCTS_KEY = "galonku_products_v1";
 
 type Product = {
   id?: number;
@@ -213,9 +214,14 @@ function resolveGalonImage(productText: string, productList: Product[]): string 
   return "/products/aqua-19l.png";
 }
 
+function getStockStatus(stock: number): "Kritis" | "Rendah" | "Tersedia" {
+  if (stock <= 2) return "Kritis";
+  if (stock <= 4) return "Rendah";
+  return "Tersedia";
+}
+
 export default function DashboardPage() {
   const router = useRouter();
-  const [isConnected, setIsConnected] = useState(false);
   const [products, setProducts] = useState<Product[]>(defaultProducts);
   const [orders, setOrders] = useState<Order[]>(defaultOrders);
   const [hasDbOrders, setHasDbOrders] = useState(false);
@@ -231,6 +237,26 @@ export default function DashboardPage() {
   const showToast = (message: string) => {
     setToast(message);
     setTimeout(() => setToast(null), 3000);
+  };
+
+  // Muat stok yang tersimpan di localStorage agar tidak reset saat refresh
+  const loadSavedProducts = (): Product[] | null => {
+    try {
+      const raw = localStorage.getItem(STORAGE_PRODUCTS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const saveProductsToStorage = (list: Product[]) => {
+    try {
+      localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(list));
+    } catch {
+      // Abaikan jika storage penuh
+    }
   };
 
   const syncOrdersFromStorage = () => {
@@ -274,6 +300,11 @@ export default function DashboardPage() {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
 
+    const savedProducts = loadSavedProducts();
+    if (savedProducts) {
+      setProducts(savedProducts);
+    }
+
     try {
       const [prodRes, ordRes, repRes] = await Promise.allSettled([
         fetch(`${API_URL}/products`, { headers }),
@@ -281,29 +312,31 @@ export default function DashboardPage() {
         fetch(`${API_URL}/reports/summary`, { headers }),
       ]);
 
-      let connected = false;
-      let latestProductList = products;
+      let latestProductList = savedProducts || products;
 
       if (prodRes.status === "fulfilled" && prodRes.value.ok) {
-        connected = true;
         const prodJson = await prodRes.value.json();
         const rawProducts = Array.isArray(prodJson) ? prodJson : prodJson.data || [];
 
         if (rawProducts.length > 0) {
           const mappedProducts: Product[] = rawProducts.map((p: any) => {
-            const stock = Number(p.stock ?? 0);
+            // Prioritaskan stok dari localStorage jika user baru saja melakukan restock lokal
+            const localMatch = savedProducts?.find(
+              (sp) =>
+                (sp.id && sp.id === p.id) ||
+                sp.name.toLowerCase() === String(p.name || "").toLowerCase()
+            );
+
+            const stock = localMatch ? localMatch.stock : Number(p.stock ?? 0);
             const priceNum = Number(p.price ?? 0);
-            const maxStock = Number(p.maxStock ?? p.max_stock ?? 20);
+            const baseMax = Number(p.maxStock ?? p.max_stock ?? 20);
+            const maxStock = Math.max(baseMax, stock);
             const rawImg = p.imageUrl || p.image_url || p.image || "";
             const fullImage = rawImg
               ? rawImg.startsWith("http") || rawImg.startsWith("/")
                 ? rawImg
                 : `${BASE_HOST}/uploads/${rawImg}`
               : resolveGalonImage(p.name || "", defaultProducts);
-
-            let status: "Kritis" | "Rendah" | "Tersedia" = "Tersedia";
-            if (stock <= 2) status = "Kritis";
-            else if (stock <= 4) status = "Rendah";
 
             return {
               id: p.id,
@@ -313,16 +346,16 @@ export default function DashboardPage() {
               price: formatRupiah(priceNum),
               stock,
               maxStock,
-              status,
+              status: getStockStatus(stock),
             };
           });
           latestProductList = mappedProducts;
           setProducts(mappedProducts);
+          saveProductsToStorage(mappedProducts);
         }
       }
 
       if (ordRes.status === "fulfilled" && ordRes.value.ok) {
-        connected = true;
         const ordJson = await ordRes.value.json();
         const rawOrders = Array.isArray(ordJson) ? ordJson : ordJson.data || [];
 
@@ -400,7 +433,6 @@ export default function DashboardPage() {
       }
 
       if (repRes.status === "fulfilled" && repRes.value.ok) {
-        connected = true;
         const repJson = await repRes.value.json();
         const summaryData = repJson.data || repJson;
         const rev = Number(
@@ -414,10 +446,8 @@ export default function DashboardPage() {
         }
       }
 
-      setIsConnected(connected);
       syncOrdersFromStorage();
     } catch {
-      setIsConnected(false);
       syncOrdersFromStorage();
     }
   };
@@ -428,6 +458,12 @@ export default function DashboardPage() {
       router.push("/login");
       return;
     }
+
+    const savedProducts = loadSavedProducts();
+    if (savedProducts) {
+      setProducts(savedProducts);
+    }
+
     fetchDashboardData();
     syncOrdersFromStorage();
 
@@ -468,16 +504,19 @@ export default function DashboardPage() {
 
   const handleQuickRestock = async (product: Product, addQty = 5) => {
     const newStock = product.stock + addQty;
-    const newStatus: "Kritis" | "Rendah" | "Tersedia" =
-      newStock <= 2 ? "Kritis" : newStock <= 4 ? "Rendah" : "Tersedia";
+    const newMaxStock = Math.max(product.maxStock, newStock);
+    const newStatus = getStockStatus(newStock);
 
-    setProducts((prev) =>
-      prev.map((p) =>
+    setProducts((prev) => {
+      const updated = prev.map((p) =>
         (p.id && p.id === product.id) || p.name === product.name
-          ? { ...p, stock: newStock, status: newStatus }
+          ? { ...p, stock: newStock, maxStock: newMaxStock, status: newStatus }
           : p
-      )
-    );
+      );
+      saveProductsToStorage(updated);
+      return updated;
+    });
+
     showToast(`+${addQty} stok ditambahkan ke ${product.name} (Total: ${newStock})`);
 
     if (product.id) {
@@ -492,7 +531,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ stock: newStock }),
         });
       } catch {
-        // Fallback UI jika endpoint PATCH /products/:id belum tersedia
+        // Fallback ke localStorage sudah tersimpan
       }
     }
   };
@@ -537,7 +576,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 1. BANNER OPERASIONAL */}
+      {/* 1. BANNER OPERASIONAL (Indikator Sinkron: Terputus dihapus) */}
       <section className="rounded-2xl border border-[#EEF0F5] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
@@ -551,23 +590,6 @@ export default function DashboardPage() {
             <p className="mt-0.5 text-xs text-[#6D768A]">
               Update terkini aktivitas refill dan inventaris Depo Kebayoran Lama (JKT-04)
             </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div
-              className={`flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-bold ${
-                isConnected
-                  ? "bg-[#C5F8D0] text-[#16752C]"
-                  : "bg-[#FFE0E0] text-[#D93636]"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  isConnected ? "bg-[#28A745]" : "bg-[#D93636]"
-                }`}
-              />
-              {isConnected ? "API Connected" : "Sinkron: Terputus"}
-            </div>
           </div>
         </div>
       </section>
@@ -870,7 +892,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => handleQuickRestock(p, 5)}
-                  className="rounded-lg bg-[#DCE6FF] px-2.5 py-1 font-bold text-[#0052FF] transition hover:bg-[#0052FF] hover:text-white"
+                  className="rounded-lg bg-[#DCE6FF] px-2.5 py-1 font-bold text-[#0052FF] transition hover:bg-[#0052FF] hover:text-white cursor-pointer"
                 >
                   + Restok (+5)
                 </button>

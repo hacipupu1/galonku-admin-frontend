@@ -442,6 +442,7 @@ export default function Header({
     };
   }, []);
 
+
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
@@ -453,7 +454,7 @@ export default function Header({
     const domOrderItems: SearchableItem[] = [];
     if (typeof document !== 'undefined') {
       const rows = Array.from(document.querySelectorAll('table tbody tr'));
-      rows.forEach((tr, idx) => {
+      rows.forEach((tr) => {
         const text = ((tr as HTMLElement).innerText || '').trim();
         const ordMatch = text.match(/#?ORD-\d+/i);
         if (ordMatch) {
@@ -483,14 +484,16 @@ export default function Header({
               ],
             });
           }
+
         } else if (text && idx < 20) {
           // Abaikan baris non-order
+
         }
       });
     }
 
     return [...dynamicItems, ...domOrderItems, ...searchItems];
-  }, [createdOrders, searchItems, search]);
+  }, [createdOrders, searchItems]);
 
   const filteredResults = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -509,6 +512,16 @@ export default function Header({
       );
     });
   }, [search, activeCategory, allSearchableItems]);
+
+  // Sembunyikan header saat berada di halaman login atau root redirect (SETELAH semua Hooks dipanggil)
+  if (pathname === '/login' || pathname === '/') {
+    return null;
+  }
+
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
 
   const syncSearchEverywhere = (
     queryText: string,
@@ -679,7 +692,6 @@ export default function Header({
             </button>
           )}
 
-          {/* 1. SEARCH INTERAKTIF */}
           <div className="relative w-[210px] sm:w-[310px]">
             <Search
               size={16}
@@ -847,7 +859,6 @@ export default function Header({
             )}
           </div>
 
-          {/* 2. NOTIFIKASI */}
           <div className="relative">
             <button
               type="button"
@@ -946,7 +957,6 @@ export default function Header({
             )}
           </div>
 
-          {/* 3. TOMBOL BUAT PESANAN */}
           <button
             type="button"
             onClick={() => {
@@ -962,7 +972,6 @@ export default function Header({
         </div>
       </header>
 
-      {/* MODAL FORM BUAT PESANAN */}
       {showOrderModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
