@@ -442,6 +442,12 @@ export default function Header({
     };
   }, []);
 
+
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
   const allSearchableItems = useMemo(() => {
     const dynamicItems = createdOrders.flatMap(mapOrderToSearchItems);
 
@@ -478,6 +484,10 @@ export default function Header({
               ],
             });
           }
+
+        } else if (text && idx < 20) {
+          // Abaikan baris non-order
+
         }
       });
     }
@@ -652,6 +662,10 @@ export default function Header({
     setJumlah(1);
     triggerToast(`Pesanan #${orderId} tersimpan & siap dicari!`);
   };
+
+  if (pathname === '/login' || pathname === '/') {
+    return null;
+  }
 
   return (
     <>
@@ -965,7 +979,7 @@ export default function Header({
               <div>
                 <h2 className="text-base font-bold text-[#131B2E]">Buat Pesanan Galon</h2>
                 <p className="text-xs text-[#8A91A3]">
-                  Pesanan baru otomatis memakai format #ORD-... & bisa dicari
+                  Pesanan baru otomatis memakai format #ORD-... &amp; bisa dicari
                 </p>
               </div>
               <button

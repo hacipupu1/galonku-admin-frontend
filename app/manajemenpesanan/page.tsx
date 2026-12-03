@@ -226,7 +226,7 @@ const formatRupiah = (angka: number) => {
 };
 
 export default function ManajemenPesananPage() {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
   const [orders, setOrders] = useState<OrderItem[]>(DEFAULT_ORDERS);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
@@ -354,7 +354,6 @@ export default function ManajemenPesananPage() {
     setCurrentPage(1);
   }, [searchQuery, selectedGallon, selectedPayment, activeTab]);
 
-  // Konfirmasi Pesanan -> PATCH /api/orders/:id/status { status: 'diproses' }
   const handleConfirmOrder = async (order: OrderItem) => {
     if (order.rawId) {
       try {
@@ -393,7 +392,6 @@ export default function ManajemenPesananPage() {
     alert(`Pesanan ${order.id} berhasil dikonfirmasi!`);
   };
 
-  // Tugaskan Kurir -> PATCH /api/orders/:id/status { status: 'dikirim' }
   const handleAssignCourier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrder) return;
@@ -475,7 +473,6 @@ export default function ManajemenPesananPage() {
     return matchTab && matchGallon && matchPayment && matchSearch;
   });
 
-  // LOGIKA PEMBAGIAN HALAMAN (SLICING PAGINATION)
   const totalItems = filteredOrders.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -742,7 +739,6 @@ export default function ManajemenPesananPage() {
               {paginatedOrders.length > 0 ? (
                 paginatedOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-slate-50/80 transition">
-                    {/* KOLOM 1: NO. ORDER & WAKTU */}
                     <td className="py-3.5 px-4 align-top whitespace-nowrap">
                       <span
                         onClick={() => {
@@ -756,7 +752,6 @@ export default function ManajemenPesananPage() {
                       <span className="text-[10px] text-slate-400 block mt-0.5">{order.time}</span>
                     </td>
 
-                    {/* KOLOM 2: PELANGGAN & LOKASI */}
                     <td className="py-3.5 px-4 align-top">
                       <span className="font-bold text-slate-900 block text-xs">{order.customerName}</span>
                       <span className="text-[10px] text-slate-400 block">{order.customerPhone}</span>
@@ -765,7 +760,6 @@ export default function ManajemenPesananPage() {
                       </span>
                     </td>
 
-                    {/* KOLOM 3: ITEM PESANAN */}
                     <td className="py-3.5 px-4 align-top">
                       <div className="flex items-start gap-2.5">
                         <ProductThumb src={order.image} alt={order.product} fallbackText={order.fallback} />
@@ -780,7 +774,6 @@ export default function ManajemenPesananPage() {
                       </div>
                     </td>
 
-                    {/* KOLOM 4: TAGIHAN & BAYAR */}
                     <td className="py-3.5 px-3 align-top whitespace-nowrap">
                       <span className="font-bold text-slate-900 block text-xs">{order.total}</span>
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border mt-1 ${order.paymentBg}`}>
@@ -788,14 +781,12 @@ export default function ManajemenPesananPage() {
                       </span>
                     </td>
 
-                    {/* KOLOM 5: STATUS */}
                     <td className="py-3.5 px-3 align-top whitespace-nowrap">
                       <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${order.statusBg}`}>
                         {order.statusLabel}
                       </span>
                     </td>
 
-                    {/* KOLOM 6: KURIR PENGANTAR */}
                     <td className="py-3.5 px-4 align-top whitespace-nowrap">
                       {order.courier ? (
                         <div className="flex items-center gap-2">
@@ -824,7 +815,6 @@ export default function ManajemenPesananPage() {
                       )}
                     </td>
 
-                    {/* KOLOM 7: AKSI */}
                     <td className="py-3.5 px-4 align-top text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
                         {order.status === 'konfirmasi' && (
@@ -864,7 +854,7 @@ export default function ManajemenPesananPage() {
           </table>
         </div>
 
-        {/* FOOTER TABEL: SLIDE & CONTROL PAGINATION */}
+        {/* FOOTER TABEL: PAGINATION */}
         <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span>
