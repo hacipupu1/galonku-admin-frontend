@@ -204,7 +204,7 @@ function extractQty(text: string, fallback = 1): number {
 }
 
 export default function RingkasanOperasionalPage() {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://galonku-web-backend-production.up.railway.app';
 
   const [chartTab, setChartTab] = useState<ChartPeriod>('hari');
   const [hoveredPoint, setHoveredPoint] = useState<{ label: string; info: string } | null>(null);
