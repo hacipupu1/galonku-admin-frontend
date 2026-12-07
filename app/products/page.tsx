@@ -16,7 +16,12 @@ import {
   Trash2,
 } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const RAW_API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://galonku-web-backend-production.up.railway.app';
+const BASE_HOST = RAW_API_URL.replace(/\/api\/?$/, '').replace(/\/$/, '');
+const API_URL = `${BASE_HOST}/api`;
+
 export const INVENTORY_SYNC_KEY = 'galonku_inventory_sync';
 
 interface ProductUI {
@@ -88,7 +93,6 @@ export default function ProductsPage() {
   const [savingId, setSavingId] = useState<string | number | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
-  // Modal Tambah Produk Baru
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [newProductForm, setNewProductForm] = useState({
@@ -100,7 +104,6 @@ export default function ProductsPage() {
     stock: 30,
   });
 
-  // Modal Update Produk (termasuk tombol Delete di dalamnya)
   const [selectedProduct, setSelectedProduct] = useState<ProductUI | null>(null);
   const [confirmDeleteInModal, setConfirmDeleteInModal] = useState<boolean>(false);
   const [editForm, setEditForm] = useState({
@@ -109,13 +112,11 @@ export default function ProductsPage() {
     hargaModal: 0,
   });
 
-  // State Status Galon Kosong & Manifest
   const [emptyBottles, setEmptyBottles] = useState<EmptyBottleItem[]>(INITIAL_EMPTY_BOTTLES);
   const [damagedCount, setDamagedCount] = useState<number>(8);
   const [warrantyClaimCount, setWarrantyClaimCount] = useState<number>(3);
   const [showManifestModal, setShowManifestModal] = useState<boolean>(false);
 
-  // Toast Feedback
   const [toast, setToast] = useState<string | null>(null);
   const showToast = (msg: string) => {
     setToast(msg);
@@ -163,8 +164,8 @@ export default function ProductsPage() {
         const fullImage = rawImg
           ? rawImg.startsWith('http') || rawImg.startsWith('/')
             ? rawImg
-            : `http://localhost:5000/uploads/${rawImg}`
-          : '/products/aqua-19l.png';
+            : `${BASE_HOST}/uploads/${rawImg}`
+          : '/aqua.png';
 
         return computeProductFields({
           id: item.id,
@@ -207,13 +208,11 @@ export default function ProductsPage() {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({
+      body: JSON.stringify({
           name: newProductForm.name.trim(),
-          type: newProductForm.type,
-          description: newProductForm.description.trim(),
           price: Number(newProductForm.price),
-          costPrice: Number(newProductForm.costPrice),
           stock: Number(newProductForm.stock),
+          imageUrl: '/aqua.png',
         }),
       });
 
@@ -238,7 +237,6 @@ export default function ProductsPage() {
     }
   };
 
-  // ==================== HAPUS PRODUK DARI DALAM MODAL UPDATE ====================
   const handleDeleteSelectedProduct = async () => {
     if (!selectedProduct) return;
     const target = selectedProduct;
@@ -490,7 +488,6 @@ export default function ProductsPage() {
     };
   }, [products, emptyBottles, damagedCount]);
 
-  // ==================== SINKRONISASI REAL-TIME KE LAPORAN KEUANGAN ====================
   useEffect(() => {
     if (loading || typeof window === 'undefined') return;
 
@@ -516,7 +513,6 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-5 text-[#131B2E] antialiased">
-      {/* Toast Notifikasi */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#131B2E] px-4 py-3 text-xs font-bold text-white shadow-xl">
           <CheckCircle2 size={16} className="text-[#28A745]" />
@@ -524,7 +520,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ==================== HEADER JUDUL ==================== */}
       <div className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-[#0052FF]">
@@ -551,7 +546,6 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* ==================== 4 STATS CARDS ROW ==================== */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex items-start justify-between rounded-2xl border border-[#EEF0F5] bg-white p-4">
           <div>
@@ -666,7 +660,6 @@ export default function ProductsPage() {
         </div>
       </section>
 
-      {/* ==================== FILTER & SEARCH BAR ==================== */}
       <section className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full sm:w-80">
           <Search
@@ -715,7 +708,6 @@ export default function ProductsPage() {
         </div>
       </section>
 
-      {/* ==================== TABEL INVENTARIS DEPO AKTIF ==================== */}
       <section className="space-y-4 rounded-2xl border border-[#EEF0F5] bg-white p-5 shadow-sm">
         <div className="flex flex-col justify-between gap-2 border-b border-[#EEF0F5] pb-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
@@ -854,7 +846,6 @@ export default function ProductsPage() {
         </div>
       </section>
 
-      {/* ==================== STATUS GALON KOSONG ==================== */}
       <section className="space-y-4 rounded-2xl border border-[#EEF0F5] bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between border-b border-[#EEF0F5] pb-3">
           <h3 className="text-sm font-extrabold text-[#131B2E]">Status Galon Kosong</h3>
@@ -965,7 +956,6 @@ export default function ProductsPage() {
         </div>
       </section>
 
-      {/* ==================== MODAL TAMBAH PRODUK GALON KE DATABASE ==================== */}
       {showAddProductModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
@@ -1100,7 +1090,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ==================== MODAL UPDATE STOK, HARGA & DELETE PRODUK ==================== */}
       {selectedProduct && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
@@ -1194,7 +1183,6 @@ export default function ProductsPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF0F5] pt-3">
-                {/* Tombol Delete di dalam Modal Update */}
                 {!confirmDeleteInModal ? (
                   <button
                     type="button"
@@ -1250,7 +1238,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ==================== MODAL PREVIEW & CETAK MANIFEST GALON TUKAR ==================== */}
       {showManifestModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"

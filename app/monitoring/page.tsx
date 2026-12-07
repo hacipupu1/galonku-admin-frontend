@@ -17,7 +17,7 @@ import {
   Truck,
 } from 'lucide-react';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://galonku-web-backend-production.up.railway.app';
 export const MONITORING_DELIVERIES_KEY = 'galonku_monitoring_deliveries';
 
 type DeliveryStatus = 'diantar' | 'diproses' | 'selesai';

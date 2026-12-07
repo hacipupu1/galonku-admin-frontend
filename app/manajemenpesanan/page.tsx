@@ -226,7 +226,7 @@ const formatRupiah = (angka: number) => {
 };
 
 export default function ManajemenPesananPage() {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://galonku-web-backend-production.up.railway.app';
 
   const [orders, setOrders] = useState<OrderItem[]>(DEFAULT_ORDERS);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
