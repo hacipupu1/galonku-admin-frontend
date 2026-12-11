@@ -9,7 +9,7 @@ export default function NotFound() {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-[82vh] w-full items-center justify-center bg-[#F8FAFC] p-6 font-sans text-[#131B2E] antialiased">
+    <div className="fixed inset-0 z-50 flex min-h-screen w-full items-center justify-center bg-[#F8FAFC] p-6 font-sans text-[#131B2E] antialiased">
       <div className="w-full max-w-md rounded-3xl border border-[#EEF0F5] bg-white p-8 text-center shadow-sm">
         {/* Ikon & Badge 404 */}
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EEF0FF] text-[#0052FF]">

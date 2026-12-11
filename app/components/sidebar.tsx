@@ -14,6 +14,17 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
+const VALID_PREFIXES = [
+  '/dashboard',
+  '/manajemenpesanan',
+  '/manajemen-pesanan',
+  '/products',
+  '/produk-stok',
+  '/monitoring',
+  '/laporankeu',
+  '/laporan-keuangan',
+];
+
 const menuItems = [
   {
     name: 'Dashboard',
@@ -42,7 +53,7 @@ const menuItems = [
       {
         name: 'Kurir Lapangan',
         href: '/monitoring/kurir',
-        aliases: ['/monitoring/kurir-lapangan'],
+        aliases: ['/monitoring/kurir', '/monitoring/kurir-lapangan'],
       },
     ],
   },
@@ -60,7 +71,11 @@ export default function Sidebar() {
 
   const [isMonitoringOpen, setIsMonitoringOpen] = useState(false);
 
-  if (pathname === '/login' || pathname === '/') {
+  const isKnownAdminRoute = VALID_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  if (pathname === '/login' || pathname === '/' || !isKnownAdminRoute) {
     return null;
   }
 
@@ -190,7 +205,8 @@ export default function Sidebar() {
             }
 
             const isActive = item.aliases.some(
-              (alias) => pathname === alias || (alias !== '/' && pathname.startsWith(alias))
+              (alias) =>
+                pathname === alias || (alias !== '/' && pathname.startsWith(`${alias}/`))
             );
 
             return (

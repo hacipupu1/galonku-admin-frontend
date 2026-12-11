@@ -2,29 +2,37 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import Sidebar from './sidebar';
-import Header from './header';
+import Sidebar from './sidebar'; // sesuaikan jika nama file/path berbeda
+import Header from './header';   // sesuaikan jika nama file/path berbeda
 
-export default function AppShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const isLoginPage = pathname ? pathname.startsWith('/login') : false;
+const VALID_PREFIXES = [
+  '/dashboard',
+  '/manajemenpesanan',
+  '/manajemen-pesanan',
+  '/products',
+  '/produk-stok',
+  '/monitoring',
+  '/laporankeu',
+  '/laporan-keuangan',
+];
 
-  if (isLoginPage) {
-    return <div className="min-h-screen w-full bg-[#f8fafc]">{children}</div>;
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || '';
+
+  const isKnownAdminRoute = VALID_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  if (pathname === '/login' || pathname === '/' || !isKnownAdminRoute) {
+    return <>{children}</>;
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F7F8FC]">
+    <div className="min-h-screen bg-[#F8FAFC]">
       <Sidebar />
-      <div className="flex flex-1 flex-col pl-[248px] w-full min-h-screen">
+      <div className="pl-[260px]">
         <Header />
-        <div className="flex-1 p-6 w-full max-w-[1500px] mx-auto">
-          {children}
-        </div>
+        <main className="p-6">{children}</main>
       </div>
     </div>
   );

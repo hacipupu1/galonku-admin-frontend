@@ -51,6 +51,17 @@ interface HeaderProps {
   stayOnCurrentPage?: boolean;
 }
 
+const VALID_PREFIXES = [
+  '/dashboard',
+  '/manajemenpesanan',
+  '/manajemen-pesanan',
+  '/products',
+  '/produk-stok',
+  '/monitoring',
+  '/laporankeu',
+  '/laporan-keuangan',
+];
+
 const STORAGE_ORDERS_KEY = 'galonku_orders_v1';
 
 const DEFAULT_SEARCH_ITEMS: SearchableItem[] = [
@@ -510,8 +521,12 @@ export default function Header({
     });
   }, [search, activeCategory, allSearchableItems]);
 
-  // Sembunyikan header saat berada di halaman login atau root redirect (SETELAH semua Hooks dipanggil)
-  if (pathname === '/login' || pathname === '/') {
+  const isKnownAdminRoute = VALID_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  // Sembunyikan header saat di halaman login, root, atau halaman 404 (SETELAH semua Hooks dipanggil)
+  if (pathname === '/login' || pathname === '/' || !isKnownAdminRoute) {
     return null;
   }
 
