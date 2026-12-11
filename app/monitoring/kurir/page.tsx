@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Plus,
   Search,
@@ -18,21 +18,49 @@ import {
 } from 'lucide-react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://galonku-web-backend-production.up.railway.app';
-const MONITORING_DELIVERIES_KEY = 'galonku_monitoring_deliveries';
+const SHARED_ORDERS_KEY = 'galonku_shared_orders_v1';
+const ACTIVE_DISPATCH_KEY = 'galonku_active_dispatches_v2';
+const COURIERS_STATE_KEY = 'galonku_couriers_state_v2';
 
 type CourierStatus = 'jalan' | 'standby';
-type CourierSubType = 'di_jalan' | 'muat_barang' | 'standby';
 
-interface MonitoringOrderOption {
-  id: string;
+export interface ActiveDispatchRecord {
+  rawId?: number;
   orderNo: string;
-  customerInfo: string;
-  addressTitle: string;
-  itemCount: string;
+  time: string;
+  courierId: string;
+  courierName: string;
+  courierPhone: string;
+  vehicle: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  product: string;
   gallonQty: number;
-  note: string;
-  status: 'diantar' | 'diproses' | 'selesai';
-  courierName?: string;
+  total: string;
+  paymentLabel: string;
+  status: 'diantar' | 'selesai';
+}
+
+interface SharedOrderOption {
+  rawId?: number;
+  id: string;
+  time: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  product: string;
+  productNote: string;
+  gallonQty: number;
+  total: string;
+  paymentLabel: string;
+  status: 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan';
+  statusLabel: string;
+  statusBg: string;
+  courier: string | null;
+  courierPhone?: string | null;
+  courierVehicle?: string | null;
+  courierDetail: string | null;
 }
 
 interface CourierItem {
@@ -44,21 +72,16 @@ interface CourierItem {
   motor: string;
   plat: string;
   status: CourierStatus;
-  statusBadge: string;
-  statusBadgeStyle: string;
-  assignedDeliveryId?: string;
   orderId?: string;
   desc: string;
   gallonCount: number;
   finishedCount: number;
   departTime?: string;
-  location?: string;
-  idleTime?: string;
-  kloter?: string;
-  type: CourierSubType;
+  location: string;
+  kloter: string;
 }
 
-const initialCouriers: CourierItem[] = [
+const baseCouriers: CourierItem[] = [
   {
     id: '1',
     name: 'Pak Budi Santoso',
@@ -67,17 +90,12 @@ const initialCouriers: CourierItem[] = [
     avatarBg: 'bg-blue-100 text-blue-700',
     motor: 'Honda Beat',
     plat: 'B 4120 SZX',
-    status: 'jalan',
-    statusBadge: 'Di Jalan',
-    statusBadgeStyle: 'text-emerald-600 bg-emerald-50',
-    assignedDeliveryId: '1',
-    orderId: '#ORD-8821',
-    desc: 'Membawa 3 Galon Aqua ke Jl. Mawar No. 12 (Ibu Fitriani)',
-    gallonCount: 3,
+    status: 'standby',
+    location: 'Posisi: Depo Utama JKT',
+    desc: 'Armada siaga, siap menerima penugasan order dari Manajemen Pesanan.',
+    gallonCount: 0,
     finishedCount: 7,
-    departTime: '10:42 WIB',
     kloter: 'Kloter Selatan (Kebayoran)',
-    type: 'di_jalan',
   },
   {
     id: '2',
@@ -87,17 +105,12 @@ const initialCouriers: CourierItem[] = [
     avatarBg: 'bg-cyan-100 text-cyan-700',
     motor: 'Honda Vario',
     plat: 'B 6891 PQR',
-    status: 'jalan',
-    statusBadge: 'Di Jalan',
-    statusBadgeStyle: 'text-emerald-600 bg-emerald-50',
-    assignedDeliveryId: '2',
-    orderId: '#ORD-8822',
-    desc: 'Membawa 2 Galon Le Minerale ke Gandaria Heights Lt. 08',
-    gallonCount: 2,
+    status: 'standby',
+    location: 'Posisi: Depo Utama JKT',
+    desc: 'Armada siaga, siap menerima penugasan order dari Manajemen Pesanan.',
+    gallonCount: 0,
     finishedCount: 5,
-    departTime: '10:51 WIB',
     kloter: 'Kloter Barat (Gandaria)',
-    type: 'di_jalan',
   },
   {
     id: '3',
@@ -107,17 +120,12 @@ const initialCouriers: CourierItem[] = [
     avatarBg: 'bg-indigo-100 text-indigo-700',
     motor: 'Honda Revo',
     plat: 'B 5502 TYA',
-    status: 'jalan',
-    statusBadge: 'Di Jalan',
-    statusBadgeStyle: 'text-emerald-600 bg-emerald-50',
-    assignedDeliveryId: '3',
-    orderId: '#ORD-8824',
-    desc: 'Membawa 4 Galon Campur ke 1Park Residences Lt. 14',
-    gallonCount: 4,
+    status: 'standby',
+    location: 'Posisi: Depo Utama JKT',
+    desc: 'Armada siaga, siap menerima penugasan order dari Manajemen Pesanan.',
+    gallonCount: 0,
     finishedCount: 6,
-    departTime: '11:02 WIB',
     kloter: 'Kloter Barat (Gandaria)',
-    type: 'di_jalan',
   },
   {
     id: '4',
@@ -127,17 +135,12 @@ const initialCouriers: CourierItem[] = [
     avatarBg: 'bg-amber-100 text-amber-700',
     motor: 'Honda Scoopy',
     plat: 'B 3912 BKN',
-    status: 'jalan',
-    statusBadge: 'Muat Barang',
-    statusBadgeStyle: 'text-amber-700 bg-amber-50',
-    assignedDeliveryId: '4',
-    orderId: '#ORD-8825',
-    desc: 'Sedang muat 3 Galon Aqua (COD Rp 54.000) di Depo JKT-04',
-    gallonCount: 3,
+    status: 'standby',
+    location: 'Posisi: Depo Utama JKT',
+    desc: 'Armada siaga, siap menerima penugasan order dari Manajemen Pesanan.',
+    gallonCount: 0,
     finishedCount: 4,
-    departTime: 'Jadwal: 11:15 WIB',
     kloter: 'Kloter Selatan (Kebayoran)',
-    type: 'muat_barang',
   },
   {
     id: '5',
@@ -148,15 +151,11 @@ const initialCouriers: CourierItem[] = [
     motor: 'Honda Supra X',
     plat: 'B 4991 TKL',
     status: 'standby',
-    statusBadge: 'Standby Depo',
-    statusBadgeStyle: 'text-emerald-700 bg-emerald-50',
     location: 'Posisi: Depo Utama JKT',
-    idleTime: 'Siaga Depo',
     desc: 'Armada kosong, siap menerima alokasi antrean pengantaran baru ke radius 4 KM.',
     gallonCount: 0,
     finishedCount: 8,
     kloter: 'Kloter Timur & Depo Siaga',
-    type: 'standby',
   },
   {
     id: '6',
@@ -167,58 +166,11 @@ const initialCouriers: CourierItem[] = [
     motor: 'Honda Beat',
     plat: 'B 3434 RTA',
     status: 'standby',
-    statusBadge: 'Standby Depo',
-    statusBadgeStyle: 'text-emerald-700 bg-emerald-50',
     location: 'Posisi: Depo Cabang Mhg-03',
-    idleTime: 'Siaga Depo',
-    desc: 'Baru saja menyelesaikan trip order #ORD-8820. Siap menerima jadwal pengantaran berikutnya.',
+    desc: 'Siap menerima jadwal pengantaran berikutnya.',
     gallonCount: 0,
     finishedCount: 5,
     kloter: 'Kloter Timur & Depo Siaga',
-    type: 'standby',
-  },
-];
-
-const fallbackMonitoringOrders: MonitoringOrderOption[] = [
-  {
-    id: '5',
-    orderNo: '#ORD-8826',
-    customerInfo: 'Ibu Susi (0811-9481-xxxx)',
-    addressTitle: 'Jl. Indah Megah (Araya)',
-    itemCount: '5 Galon Aqua',
-    gallonQty: 5,
-    note: 'Taruh di pos satpam',
-    status: 'diproses',
-  },
-  {
-    id: '6',
-    orderNo: '#ORD-8827',
-    customerInfo: 'Ibu Fitriani (0812-9988-xxxx)',
-    addressTitle: 'Jl. Mawar No. 12',
-    itemCount: '3 Galon Aqua',
-    gallonQty: 3,
-    note: 'Patokan: Sebelah Pos RW 03',
-    status: 'diproses',
-  },
-  {
-    id: '7',
-    orderNo: '#ORD-8828',
-    customerInfo: 'Bpk. Ronald (0817-2345-xxxx)',
-    addressTitle: 'Gandaria Heights Lt. 08 #8B',
-    itemCount: '2 Galon Le Minerale',
-    gallonQty: 2,
-    note: 'Titip di Lobby Resepsionis',
-    status: 'diproses',
-  },
-  {
-    id: '8',
-    orderNo: '#ORD-8829',
-    customerInfo: 'Sdr. Jonathan C. (0852-1100-xxxx)',
-    addressTitle: 'Apartemen 1Park Residences Lt. 14',
-    itemCount: '4 Galon Vit',
-    gallonQty: 4,
-    note: 'Bawa Troli Depo',
-    status: 'diproses',
   },
 ];
 
@@ -237,23 +189,40 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function readDispatches(): ActiveDispatchRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(ACTIVE_DISPATCH_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDispatches(list: ActiveDispatchRecord[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ACTIVE_DISPATCH_KEY, JSON.stringify(list));
+    window.dispatchEvent(new CustomEvent('galonku-dispatch-updated', { detail: list }));
+  } catch {}
+}
+
 export default function KurirLapanganPage() {
-  const [couriers, setCouriers] = useState<CourierItem[]>(initialCouriers);
-  const [monitoringQueue, setMonitoringQueue] = useState<MonitoringOrderOption[]>(
-    fallbackMonitoringOrders
-  );
+  const [couriers, setCouriers] = useState<CourierItem[]>(baseCouriers);
+  const [sharedOrders, setSharedOrders] = useState<SharedOrderOption[]>([]);
+  const [dispatches, setDispatches] = useState<ActiveDispatchRecord[]>([]);
+
   const [activeTab, setActiveTab] = useState<'semua' | 'jalan' | 'standby'>('semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
 
-  // Modals State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [contactCourier, setContactCourier] = useState<CourierItem | null>(null);
   const [assignCourier, setAssignCourier] = useState<CourierItem | null>(null);
   const [detailCourier, setDetailCourier] = useState<CourierItem | null>(null);
 
-  // Form Tambah Armada Kurir
   const [newCourierForm, setNewCourierForm] = useState({
     name: '',
     phone: '',
@@ -263,157 +232,212 @@ export default function KurirLapanganPage() {
     kloter: 'Kloter Timur & Depo Siaga',
   });
 
-  // Form Kirim Pesan ke Kurir
   const [dispatchMessage, setDispatchMessage] = useState('');
-
-  // Pilihan antrean dari Monitoring Pengantaran
-  const [selectedMonitoringOrderId, setSelectedMonitoringOrderId] = useState<string>('');
-
-  // Toast Notification
+  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
   const [toast, setToast] = useState<string | null>(null);
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
   };
 
-  // Ambil daftar antrean pengantaran yang siap kirim (status === 'diproses') dari Monitoring Pengantaran
-  const loadMonitoringQueue = () => {
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      const saved = localStorage.getItem(MONITORING_DELIVERIES_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const rawCouriers = localStorage.getItem(COURIERS_STATE_KEY);
+      if (rawCouriers) {
+        const parsed = JSON.parse(rawCouriers);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const readyToShip = parsed.filter((item: any) => item.status === 'diproses');
-          setMonitoringQueue(readyToShip);
-          return;
+          setCouriers(parsed);
         }
       }
     } catch {}
-    setMonitoringQueue(fallbackMonitoringOrders);
-  };
 
-  useEffect(() => {
-    loadMonitoringQueue();
-    window.addEventListener('storage', loadMonitoringQueue);
-    window.addEventListener('galonku-monitoring-updated', loadMonitoringQueue);
-    return () => {
-      window.removeEventListener('storage', loadMonitoringQueue);
-      window.removeEventListener('galonku-monitoring-updated', loadMonitoringQueue);
-    };
+    setDispatches(readDispatches());
   }, []);
 
-  // Sinkronkan penugasan & status selesai kembali ke Monitoring Pengantaran
-  const syncOrderBackToMonitoring = (
-    deliveryId: string | undefined,
-    orderNo: string | undefined,
-    newStatus: 'diproses' | 'diantar' | 'selesai',
-    courier?: CourierItem
-  ) => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = localStorage.getItem(MONITORING_DELIVERIES_KEY);
-      if (!saved) return;
-      const parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) return;
-
-      const updatedList = parsed.map((item: any) => {
-        const isMatch =
-          (deliveryId && String(item.id) === String(deliveryId)) ||
-          (orderNo && item.orderNo === orderNo);
-        if (!isMatch) return item;
-        return {
-          ...item,
-          status: newStatus,
-          courierName: courier ? courier.name : item.courierName,
-          courierPhone: courier ? courier.phone : item.courierPhone,
-          vehicle: courier ? `${courier.motor} • ${courier.plat}` : item.vehicle,
-        };
-      });
-
-      localStorage.setItem(MONITORING_DELIVERIES_KEY, JSON.stringify(updatedList));
-      window.dispatchEvent(new CustomEvent('galonku-courier-assigned', { detail: updatedList }));
-      loadMonitoringQueue();
-    } catch {}
+  const saveCouriersState = (nextList: CourierItem[]) => {
+    setCouriers(nextList);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(COURIERS_STATE_KEY, JSON.stringify(nextList));
+      } catch {}
+    }
   };
 
-  // Sinkronisasi data kurir dengan backend (/api/couriers)
-  const fetchCouriersFromBackend = async () => {
+  const loadOrders = useCallback(async () => {
+    const localDispatches = readDispatches();
+    setDispatches(localDispatches);
+
+    let cachedOrders: SharedOrderOption[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(SHARED_ORDERS_KEY);
+        if (raw) cachedOrders = JSON.parse(raw);
+      } catch {}
+    }
+
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch(`${API_URL}/couriers`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : json.data || [];
-
-        if (rows.length > 0) {
-          const mappedCouriers: CourierItem[] = rows.map((row: any, idx: number) => {
-            const rawStatus = String(row.status || 'aktif').toLowerCase();
-            const isOnRoad =
-              rawStatus === 'mengantar' ||
-              rawStatus === 'jalan' ||
-              Number(row.activeOrders || 0) > 0;
-
-            return {
-              id: `db-${row.id}`,
-              name: row.name || `Kurir #${row.id}`,
-              phone: row.phone || '0812-0000-1122',
-              initials: getInitials(row.name || `K${row.id}`),
-              avatarBg: avatarColors[idx % avatarColors.length],
-              motor: row.vehicle || row.motor || 'Honda Beat',
-              plat: row.plateNumber || row.plat || `B ${4100 + idx} GLN`,
-              status: isOnRoad ? 'jalan' : 'standby',
-              statusBadge: isOnRoad ? 'Di Jalan' : 'Standby Depo',
-              statusBadgeStyle: isOnRoad
-                ? 'text-emerald-600 bg-emerald-50'
-                : 'text-emerald-700 bg-emerald-50',
-              orderId: isOnRoad ? `#ORD-${8820 + Number(row.id)}` : undefined,
-              desc: isOnRoad
-                ? `Sedang mengantar ${row.activeOrders || 1} pesanan aktif dari Depo JKT-04`
-                : 'Armada siaga di Depo Utama, siap menerima penugasan pengantaran.',
-              location: !isOnRoad ? 'Posisi: Depo Utama JKT' : undefined,
-              idleTime: !isOnRoad ? 'Siaga Depo' : undefined,
-              gallonCount: isOnRoad ? Number(row.activeOrders || 1) * 3 : 0,
-              finishedCount: Number(row.completedOrders || 5 + idx),
-              departTime: isOnRoad ? 'Aktif Hari Ini' : undefined,
-              kloter: 'Kloter Selatan (Kebayoran)',
-              type: isOnRoad ? 'di_jalan' : 'standby',
-            };
-          });
-
-          setCouriers([...mappedCouriers, ...initialCouriers]);
-        }
-      }
-    } catch {}
-  };
-
-  useEffect(() => {
-    fetchCouriersFromBackend();
-  }, []);
-
-  const syncCourierStatus = async (courierId: string, status: 'aktif' | 'mengantar' | 'offline') => {
-    try {
-      const cleanId = courierId.replace(/^db-/, '');
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      await fetch(`${API_URL}/couriers/${cleanId}/status`, {
-        method: 'PATCH',
+      const res = await fetch(`${API_URL}/orders/manage/all`, {
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ status }),
       });
-    } catch {}
-  };
 
-  // 3 KPI Dinamis & Responsif
+      if (res.ok) {
+        const json = await res.json();
+        const rawList = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+
+        const mapped: SharedOrderOption[] = rawList.map((item: any) => {
+          const orderKey = `#ORD-${item.id}`;
+          const localDisp = localDispatches.find((d) => d.orderNo === orderKey);
+          const rawStatus = (item.status || 'pending').toLowerCase();
+
+          let normalizedStatus: SharedOrderOption['status'] = 'konfirmasi';
+          let statusLabel = '• Menunggu Konfirmasi';
+          let statusBg = 'bg-amber-50 text-amber-700 border-amber-200';
+
+          if (localDisp?.status === 'selesai' || rawStatus === 'selesai') {
+            normalizedStatus = 'selesai';
+            statusLabel = '• Selesai Diterima';
+            statusBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          } else if (localDisp?.status === 'diantar' || rawStatus === 'dikirim' || rawStatus === 'diantar') {
+            normalizedStatus = 'diantar';
+            statusLabel = '• Diantar Kurir';
+            statusBg = 'bg-cyan-50 text-cyan-700 border-cyan-200';
+          } else if (rawStatus === 'diproses') {
+            normalizedStatus = 'diproses';
+            statusLabel = '• Diproses Depo';
+            statusBg = 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200';
+          } else if (rawStatus === 'dibatalkan') {
+            normalizedStatus = 'dibatalkan';
+            statusLabel = '• Dibatalkan';
+            statusBg = 'bg-red-50 text-red-600 border-red-200';
+          }
+
+          const productName = item.productSummary || item.items?.[0]?.product?.name || 'Pesanan Galon';
+          const qtyMatch = productName.match(/(\d+)\s*x/i);
+          const gallonQty = qtyMatch ? Number(qtyMatch[1]) : Number(item.items?.length || 1);
+
+          return {
+            rawId: Number(item.id),
+            id: orderKey,
+            time:
+              localDisp?.time ||
+              (item.createdAt
+                ? new Date(item.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+                : 'Baru saja'),
+            customerName: item.customerName || item.user?.name || `Pelanggan #${item.userId || item.id}`,
+            customerPhone: item.customerPhone || item.user?.phone || '0812-0000-0000',
+            customerAddress: item.address || item.shippingAddress || 'Alamat terdaftar di sistem',
+            product: productName,
+            productNote: item.items ? `${item.items.length} item produk` : 'Refill / Galon',
+            gallonQty,
+            total: `Rp ${Number(item.totalAmount ?? item.total_price ?? 0).toLocaleString('id-ID')}`,
+            paymentLabel: item.paymentMethod || 'QRIS',
+            status: normalizedStatus,
+            statusLabel,
+            statusBg,
+            courier: localDisp?.courierName || item.courierName || null,
+            courierPhone: localDisp?.courierPhone || null,
+            courierVehicle: localDisp?.vehicle || null,
+            courierDetail:
+              normalizedStatus === 'diantar'
+                ? 'Dalam pengantaran'
+                : normalizedStatus === 'selesai'
+                ? 'Terkirim'
+                : null,
+          };
+        });
+
+        setSharedOrders(mapped);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(SHARED_ORDERS_KEY, JSON.stringify(mapped));
+        }
+        return;
+      }
+    } catch {}
+
+    setSharedOrders(cachedOrders);
+  }, []);
+
+  useEffect(() => {
+    loadOrders();
+    const syncListener = () => {
+      const latestDispatches = readDispatches();
+      setDispatches(latestDispatches);
+      loadOrders();
+    };
+    window.addEventListener('storage', syncListener);
+    window.addEventListener('galonku-dispatch-updated', syncListener);
+    window.addEventListener('galonku-orders-synced', syncListener);
+    return () => {
+      window.removeEventListener('storage', syncListener);
+      window.removeEventListener('galonku-dispatch-updated', syncListener);
+      window.removeEventListener('galonku-orders-synced', syncListener);
+    };
+  }, [loadOrders]);
+
+  const syncedCouriers = useMemo(() => {
+    return couriers.map((courier) => {
+      const activeTrip = dispatches.find(
+        (d) =>
+          d.status === 'diantar' &&
+          (d.courierId === courier.id ||
+            d.courierName.trim().toLowerCase() === courier.name.trim().toLowerCase())
+      );
+
+      if (activeTrip) {
+        return {
+          ...courier,
+          status: 'jalan' as const,
+          orderId: activeTrip.orderNo,
+          desc: `Mengantar ${activeTrip.product} ke ${activeTrip.customerAddress} (${activeTrip.customerName})`,
+          gallonCount: activeTrip.gallonQty || 1,
+          departTime: activeTrip.time,
+        };
+      }
+
+      return {
+        ...courier,
+        status: 'standby' as const,
+        orderId: undefined,
+        gallonCount: 0,
+        departTime: undefined,
+      };
+    });
+  }, [couriers, dispatches]);
+
+  // Semua pesanan dari Manajemen Pesanan yang belum masuk ke dispatches & belum selesai/batal
+  const unshippedOrders = useMemo(() => {
+    const dispatchedOrderNos = new Set(dispatches.map((d) => d.orderNo));
+    return sharedOrders.filter(
+      (o) =>
+        o.status !== 'selesai' &&
+        o.status !== 'dibatalkan' &&
+        !dispatchedOrderNos.has(o.id)
+    );
+  }, [sharedOrders, dispatches]);
+
+  // Otomatis pilih order pertama saat modal dibuka atau daftar order selesai dimuat
+  useEffect(() => {
+    if (!assignCourier) return;
+    if (unshippedOrders.length === 0) {
+      setSelectedOrderId('');
+      return;
+    }
+    const stillExists = unshippedOrders.some((o) => o.id === selectedOrderId);
+    if (!stillExists) {
+      setSelectedOrderId(unshippedOrders[0].id);
+    }
+  }, [assignCourier, unshippedOrders, selectedOrderId]);
+
   const kpi = useMemo(() => {
-    const total = couriers.length;
-    const onRoadList = couriers.filter((c) => c.status === 'jalan');
-    const standbyList = couriers.filter((c) => c.status === 'standby');
+    const total = syncedCouriers.length;
+    const onRoadList = syncedCouriers.filter((c) => c.status === 'jalan');
+    const standbyList = syncedCouriers.filter((c) => c.status === 'standby');
     const totalGallons = onRoadList.reduce((acc, c) => acc + c.gallonCount, 0);
 
     return {
@@ -422,32 +446,10 @@ export default function KurirLapanganPage() {
       standbyCount: standbyList.length,
       totalGallons,
     };
-  }, [couriers]);
+  }, [syncedCouriers]);
 
-  // Filter daftar antrean: HANYA yang statusnya 'diproses' (siap kirim) dan belum ditugaskan ke kurir manapun
-  const availableQueueOrders = useMemo(() => {
-    const activeAssignedIds = new Set(
-      couriers
-        .filter((c) => c.status === 'jalan' && c.assignedDeliveryId)
-        .map((c) => String(c.assignedDeliveryId))
-    );
-    const activeAssignedOrderNos = new Set(
-      couriers
-        .filter((c) => c.status === 'jalan' && c.orderId)
-        .map((c) => c.orderId)
-    );
-
-    return monitoringQueue.filter(
-      (o) =>
-        o.status === 'diproses' &&
-        !activeAssignedIds.has(String(o.id)) &&
-        !activeAssignedOrderNos.has(o.orderNo)
-    );
-  }, [monitoringQueue, couriers]);
-
-  // Filter Kurir
   const filteredCouriers = useMemo(() => {
-    return couriers.filter((courier) => {
+    return syncedCouriers.filter((courier) => {
       let matchTab = true;
       if (activeTab === 'jalan') matchTab = courier.status === 'jalan';
       if (activeTab === 'standby') matchTab = courier.status === 'standby';
@@ -462,9 +464,8 @@ export default function KurirLapanganPage() {
 
       return matchTab && matchSearch;
     });
-  }, [couriers, activeTab, searchQuery]);
+  }, [syncedCouriers, activeTab, searchQuery]);
 
-  // Pagination Grid
   const totalPages = Math.max(1, Math.ceil(filteredCouriers.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages);
   const paginatedCouriers = useMemo(() => {
@@ -472,7 +473,6 @@ export default function KurirLapanganPage() {
     return filteredCouriers.slice(start, start + itemsPerPage);
   }, [filteredCouriers, safePage]);
 
-  // Aksi 1: Tambah Armada Kurir Baru
   const handleAddCourier = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCourierForm.name.trim() || !newCourierForm.plat.trim()) return;
@@ -486,18 +486,14 @@ export default function KurirLapanganPage() {
       motor: newCourierForm.motor.trim() || 'Honda Beat',
       plat: newCourierForm.plat.trim().toUpperCase(),
       status: 'standby',
-      statusBadge: 'Standby Depo',
-      statusBadgeStyle: 'text-emerald-700 bg-emerald-50',
       location: newCourierForm.location,
-      idleTime: 'Baru Siaga',
       desc: 'Armada baru terdaftar dan siap menerima alokasi pengantaran galon hari ini.',
       gallonCount: 0,
       finishedCount: 0,
       kloter: newCourierForm.kloter,
-      type: 'standby',
     };
 
-    setCouriers((prev) => [newCourier, ...prev]);
+    saveCouriersState([newCourier, ...couriers]);
     setNewCourierForm({
       name: '',
       phone: '',
@@ -512,132 +508,168 @@ export default function KurirLapanganPage() {
     showToast(`Armada "${newCourier.name}" berhasil ditambahkan!`);
   };
 
-  // Aksi 2: Buka Modal Tugaskan Pesanan (Hanya menampilkan order yang siap dikirim)
   const handleOpenAssignModal = (courier: CourierItem) => {
-    loadMonitoringQueue();
+    loadOrders();
     setAssignCourier(courier);
-
-    const activeAssignedIds = new Set(
-      couriers
-        .filter((c) => c.status === 'jalan' && c.assignedDeliveryId)
-        .map((c) => String(c.assignedDeliveryId))
-    );
-    const activeAssignedOrderNos = new Set(
-      couriers
-        .filter((c) => c.status === 'jalan' && c.orderId)
-        .map((c) => c.orderId)
-    );
-
-    const readyOrders = monitoringQueue.filter(
-      (o) =>
-        o.status === 'diproses' &&
-        !activeAssignedIds.has(String(o.id)) &&
-        !activeAssignedOrderNos.has(o.orderNo)
-    );
-
-    setSelectedMonitoringOrderId(readyOrders.length > 0 ? String(readyOrders[0].id) : '');
+    setSelectedOrderId(unshippedOrders[0]?.id || '');
   };
 
-  // Aksi 3: Tugaskan Sekarang -> Masuk status Muat Barang & muncul tombol Konfirmasi Berangkat
+  // Fungsi penugasan yang bisa dipanggil dari klik tombol "Tugaskan Sekarang" di item maupun di footer modal
+  const executeAssignOrder = async (orderToAssign: SharedOrderOption) => {
+    if (!assignCourier || !orderToAssign) return;
+
+    const nowTime =
+      new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+
+    const newDispatch: ActiveDispatchRecord = {
+      rawId: orderToAssign.rawId,
+      orderNo: orderToAssign.id,
+      time: nowTime,
+      courierId: assignCourier.id,
+      courierName: assignCourier.name,
+      courierPhone: assignCourier.phone,
+      vehicle: `${assignCourier.motor} • ${assignCourier.plat}`,
+      customerName: orderToAssign.customerName,
+      customerPhone: orderToAssign.customerPhone,
+      customerAddress: orderToAssign.customerAddress,
+      product: orderToAssign.product,
+      gallonQty: orderToAssign.gallonQty || 1,
+      total: orderToAssign.total,
+      paymentLabel: orderToAssign.paymentLabel,
+      status: 'diantar',
+    };
+
+    // 1. Simpan ke ACTIVE_DISPATCH_KEY supaya kartu kurir langsung ganti tombol Selesai & masuk Monitoring Pengantaran
+    const currentDispatches = readDispatches().filter((d) => d.orderNo !== orderToAssign.id);
+    const updatedDispatches = [newDispatch, ...currentDispatches];
+    setDispatches(updatedDispatches);
+    writeDispatches(updatedDispatches);
+
+    // 2. Sinkronkan ke SHARED_ORDERS_KEY (Manajemen Pesanan)
+    const updatedShared = sharedOrders.map((o) =>
+      o.id === orderToAssign.id
+        ? {
+            ...o,
+            time: nowTime,
+            status: 'diantar' as const,
+            statusLabel: '• Diantar Kurir',
+            statusBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+            courier: assignCourier.name,
+            courierPhone: assignCourier.phone,
+            courierVehicle: `${assignCourier.motor} • ${assignCourier.plat}`,
+            courierDetail: 'Dalam pengantaran',
+          }
+        : o
+    );
+    setSharedOrders(updatedShared);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(SHARED_ORDERS_KEY, JSON.stringify(updatedShared));
+        window.dispatchEvent(new CustomEvent('galonku-orders-synced', { detail: updatedShared }));
+      } catch {}
+    }
+
+    const assignedName = assignCourier.name;
+    const assignedOrderNo = orderToAssign.id;
+    setAssignCourier(null);
+    showToast(`${assignedName} berangkat mengantar ${assignedOrderNo}! Cek di Monitoring Pengantaran.`);
+
+    // 3. Update ke backend di background
+    if (orderToAssign.rawId) {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        await fetch(`${API_URL}/orders/${orderToAssign.rawId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status: 'dikirim', courierName: assignedName }),
+        });
+      } catch {}
+    }
+  };
+
   const handleAssignOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignCourier || !selectedMonitoringOrderId) return;
-
-    const selectedOrder = availableQueueOrders.find(
-      (o) => String(o.id) === String(selectedMonitoringOrderId)
-    );
-    if (!selectedOrder) return;
-
-    const nowTime =
-      new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-
-    const updatedCourier: CourierItem = {
-      ...assignCourier,
-      status: 'jalan',
-      type: 'muat_barang',
-      statusBadge: 'Muat Barang',
-      statusBadgeStyle: 'text-amber-700 bg-amber-50',
-      assignedDeliveryId: selectedOrder.id,
-      orderId: selectedOrder.orderNo,
-      desc: `Sedang muat ${selectedOrder.itemCount} untuk ${selectedOrder.addressTitle} (${selectedOrder.customerInfo})`,
-      gallonCount: selectedOrder.gallonQty,
-      departTime: `Jadwal: ${nowTime}`,
-    };
-
-    setCouriers((prev) =>
-      prev.map((c) => (c.id === assignCourier.id ? updatedCourier : c))
-    );
-
-    await syncCourierStatus(assignCourier.id, 'mengantar');
-    syncOrderBackToMonitoring(
-      selectedOrder.id,
-      selectedOrder.orderNo,
-      'diproses',
-      updatedCourier
-    );
-
-    showToast(`Order ${selectedOrder.orderNo} ditugaskan ke ${assignCourier.name}!`);
-    setAssignCourier(null);
+    const targetOrder =
+      unshippedOrders.find((o) => o.id === selectedOrderId) || unshippedOrders[0];
+    if (!targetOrder) return;
+    await executeAssignOrder(targetOrder);
   };
 
-  // Aksi 4: Konfirmasi Berangkat (Muat Barang -> Di Jalan & tombol berubah jadi Selesai)
-  const handleConfirmDepart = async (courier: CourierItem) => {
-    const nowTime =
-      new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-
-    const updatedCourier: CourierItem = {
-      ...courier,
-      status: 'jalan',
-      type: 'di_jalan',
-      statusBadge: 'Di Jalan',
-      statusBadgeStyle: 'text-emerald-600 bg-emerald-50',
-      departTime: nowTime,
-      desc: courier.desc.replace('Sedang muat', 'Mengantar'),
-    };
-
-    setCouriers((prev) => prev.map((c) => (c.id === courier.id ? updatedCourier : c)));
-    await syncCourierStatus(courier.id, 'mengantar');
-    syncOrderBackToMonitoring(
-      courier.assignedDeliveryId,
-      courier.orderId,
-      'diantar',
-      updatedCourier
-    );
-
-    showToast(`${courier.name} dikonfirmasi berangkat mengantar pesanan!`);
-  };
-
-  // Aksi 5: Klik Selesai -> Pengantaran Selesai bertambah +1 & kembali menjadi Tugaskan Pesanan
+  // KLIK "SELESAI" -> Tambah +1 Pengantaran Selesai pada kurir, kembali Standby, & Selesai di Monitoring + Manajemen Pesanan
   const handleCompleteDelivery = async (courier: CourierItem) => {
     const doneOrderNo = courier.orderId;
-    const doneDeliveryId = courier.assignedDeliveryId;
+    if (!doneOrderNo) return;
 
-    const updatedCourier: CourierItem = {
-      ...courier,
-      status: 'standby',
-      type: 'standby',
-      statusBadge: 'Standby Depo',
-      statusBadgeStyle: 'text-emerald-700 bg-emerald-50',
-      location: 'Posisi: Depo Utama JKT',
-      idleTime: 'Siaga Depo',
-      desc: `Baru saja menyelesaikan pengantaran ${
-        doneOrderNo || ''
-      }. Siap menerima antrean baru.`,
-      gallonCount: 0,
-      finishedCount: courier.finishedCount + 1,
-      assignedDeliveryId: undefined,
-      orderId: undefined,
-      departTime: undefined,
-    };
+    const currentDispatches = readDispatches();
+    const targetDispatch = currentDispatches.find((d) => d.orderNo === doneOrderNo);
 
-    setCouriers((prev) => prev.map((c) => (c.id === courier.id ? updatedCourier : c)));
-    await syncCourierStatus(courier.id, 'aktif');
-    syncOrderBackToMonitoring(doneDeliveryId, doneOrderNo, 'selesai');
+    // 1. Update status di ACTIVE_DISPATCH_KEY menjadi 'selesai'
+    const updatedDispatches = currentDispatches.map((d) =>
+      d.orderNo === doneOrderNo ? { ...d, status: 'selesai' as const } : d
+    );
+    setDispatches(updatedDispatches);
+    writeDispatches(updatedDispatches);
 
-    showToast(`Pengantaran ${doneOrderNo || ''} selesai! ${courier.name} siap ditugaskan kembali.`);
+    // 2. Tambah +1 Pengantaran Selesai pada kurir & ubah deskripsi ke Standby Depo
+    const newFinishedCount = courier.finishedCount + 1;
+    const updatedCouriers = couriers.map((c) =>
+      c.id === courier.id
+        ? {
+            ...c,
+            status: 'standby' as const,
+            finishedCount: newFinishedCount,
+            desc: `Baru saja menyelesaikan ${doneOrderNo}. Siap menerima antrean baru.`,
+            orderId: undefined,
+            departTime: undefined,
+          }
+        : c
+    );
+    saveCouriersState(updatedCouriers);
+
+    // 3. Update Manajemen Pesanan (SHARED_ORDERS_KEY) menjadi 'selesai'
+    const updatedShared = sharedOrders.map((o) =>
+      o.id === doneOrderNo
+        ? {
+            ...o,
+            status: 'selesai' as const,
+            statusLabel: '• Selesai Diterima',
+            statusBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            courierDetail: 'Terkirim',
+          }
+        : o
+    );
+    setSharedOrders(updatedShared);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(SHARED_ORDERS_KEY, JSON.stringify(updatedShared));
+        window.dispatchEvent(new CustomEvent('galonku-orders-synced', { detail: updatedShared }));
+      } catch {}
+    }
+
+    showToast(
+      `Order ${doneOrderNo} selesai! Pengantaran Selesai ${courier.name} bertambah menjadi ${newFinishedCount}.`
+    );
+
+    // 4. Update ke backend di background
+    const rawId = targetDispatch?.rawId || Number(doneOrderNo.replace(/\D/g, ''));
+    if (rawId) {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        await fetch(`${API_URL}/orders/${rawId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status: 'selesai' }),
+        });
+      } catch {}
+    }
   };
 
-  // Aksi 6: Kirim Instruksi ke Kurir
   const handleSendInstruction = (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactCourier || !dispatchMessage.trim()) return;
@@ -657,7 +689,6 @@ export default function KurirLapanganPage() {
 
   return (
     <main className="w-full bg-[#F8FAFC] min-h-screen p-6 pt-4 font-sans text-slate-800">
-      {/* TOAST NOTIFIKASI */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -665,7 +696,7 @@ export default function KurirLapanganPage() {
         </div>
       )}
 
-      {/* 1. BREADCRUMB & HEADER */}
+      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-0.5 h-4">
@@ -679,7 +710,7 @@ export default function KurirLapanganPage() {
             Kurir Lapangan
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manajemen armada kurir, status operasional kurir di lapangan, dan penugasan dari antrean Monitoring Pengantaran.
+            Penugasan kurir langsung dari antrean Manajemen Pesanan yang belum dikirim.
           </p>
         </div>
 
@@ -695,7 +726,7 @@ export default function KurirLapanganPage() {
         </div>
       </div>
 
-      {/* 2. RINGKASAN STATISTIK (3 KOTAK RESPONSIF & DINAMIS) */}
+      {/* KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
           <div>
@@ -731,13 +762,15 @@ export default function KurirLapanganPage() {
 
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Standby Depo</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Antrean Siap Kirim</p>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-extrabold text-slate-900">{kpi.standbyCount}</span>
-              <span className="text-xs font-semibold text-slate-600">Siap Antar Segera</span>
+              <span className="text-2xl font-extrabold text-slate-900">
+                {unshippedOrders.length}
+              </span>
+              <span className="text-xs font-semibold text-slate-600">Order Belum Dikirim</span>
             </div>
             <span className="inline-block mt-2 text-[10px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-              Siap Ditugaskan
+              Dari Manajemen Pesanan
             </span>
           </div>
           <div className="p-3 bg-emerald-50 rounded-xl text-emerald-600">
@@ -746,7 +779,7 @@ export default function KurirLapanganPage() {
         </div>
       </div>
 
-      {/* 3. FILTER TABS & SEARCH BAR */}
+      {/* TABS & SEARCH */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
           <button
@@ -795,7 +828,6 @@ export default function KurirLapanganPage() {
           </button>
         </div>
 
-        {/* INPUT PENCARIAN */}
         <div className="relative min-w-[260px]">
           <input
             type="text"
@@ -820,97 +852,86 @@ export default function KurirLapanganPage() {
         </div>
       </div>
 
-      {/* 4. GRID KURIR LAPANGAN */}
+      {/* GRID KURIR */}
       {paginatedCouriers.length > 0 ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
-            {paginatedCouriers.map((courier) => (
-              <div
-                key={courier.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:border-blue-300 transition"
-              >
-                <div>
-                  <div className="flex items-start justify-between">
-                    <div
-                      onClick={() => setDetailCourier(courier)}
-                      className="flex items-center gap-3 cursor-pointer group"
-                    >
+            {paginatedCouriers.map((courier) => {
+              const isOnRoad = courier.status === 'jalan';
+              return (
+                <div
+                  key={courier.id}
+                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:border-blue-300 transition"
+                >
+                  <div>
+                    <div className="flex items-start justify-between">
                       <div
-                        className={`w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center ${courier.avatarBg}`}
+                        onClick={() => setDetailCourier(courier)}
+                        className="flex items-center gap-3 cursor-pointer group"
                       >
-                        {courier.initials}
+                        <div
+                          className={`w-10 h-10 rounded-full font-bold text-xs flex items-center justify-center ${courier.avatarBg}`}
+                        >
+                          {courier.initials}
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition">
+                            {courier.name}
+                          </h3>
+                          <p className="text-[11px] text-slate-400">
+                            {courier.motor} •{' '}
+                            <span className="font-semibold text-slate-600">{courier.plat}</span>
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-600 transition">
-                          {courier.name}
-                        </h3>
-                        <p className="text-[11px] text-slate-400">
-                          {courier.motor} •{' '}
-                          <span className="font-semibold text-slate-600">{courier.plat}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
+                          isOnRoad
+                            ? 'text-cyan-700 bg-cyan-50'
+                            : 'text-emerald-700 bg-emerald-50'
+                        }`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current"></span>{' '}
+                        {isOnRoad ? 'Di Jalan' : 'Standby Depo'}
+                      </span>
+                    </div>
+
+                    {isOnRoad ? (
+                      <div className="mt-4 p-3 rounded-xl border bg-blue-50/50 border-blue-100">
+                        <div className="flex items-center justify-between text-[11px] mb-1">
+                          <span className="text-slate-600">
+                            Sedang Antar: <strong className="text-blue-600">{courier.orderId}</strong>
+                          </span>
+                          <span className="text-[10px] font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md">
+                            Live di Monitoring
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-slate-800 line-clamp-2">
+                          {courier.desc}
                         </p>
                       </div>
+                    ) : (
+                      <div className="mt-4 bg-emerald-50/40 p-3 rounded-xl border border-emerald-100/60">
+                        <div className="flex items-center justify-between text-[11px] mb-1">
+                          <span className="text-slate-600 font-medium">{courier.location}</span>
+                          <span className="text-slate-400">Siaga Depo</span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{courier.desc}</p>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between mt-3 text-[11px] text-slate-500">
+                      <span className="flex items-center gap-1 font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />{' '}
+                        {courier.finishedCount} Pengantaran Selesai
+                      </span>
+                      <span className="text-slate-400">{courier.departTime || 'Tersedia Segera'}</span>
                     </div>
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${courier.statusBadgeStyle}`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current"></span>{' '}
-                      {courier.statusBadge}
-                    </span>
                   </div>
 
-                  {/* BILA KURIR SEDANG DI JALAN / MUAT BARANG */}
-                  {courier.status === 'jalan' && (
-                    <div
-                      className={`mt-4 p-3 rounded-xl border ${
-                        courier.type === 'muat_barang'
-                          ? 'bg-amber-50/50 border-amber-100'
-                          : 'bg-slate-50 border-slate-100'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-slate-500">
-                          Order: <strong className="text-blue-600">{courier.orderId}</strong>
-                        </span>
-                      </div>
-                      <p className="text-xs font-semibold text-slate-800 line-clamp-2">
-                        {courier.desc}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* BILA KURIR SEDANG STANDBY DEPO */}
-                  {courier.status === 'standby' && (
-                    <div className="mt-4 bg-emerald-50/40 p-3 rounded-xl border border-emerald-100/60">
-                      <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-slate-600 font-medium">{courier.location}</span>
-                        <span className="text-slate-400">{courier.idleTime}</span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">{courier.desc}</p>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between mt-3 text-[11px] text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500" />{' '}
-                      {courier.finishedCount} Pengantaran Selesai
-                    </span>
-                    <span>{courier.departTime || 'Tersedia Segera'}</span>
-                  </div>
-                </div>
-
-                {/* ACTION BUTTONS INTERAKTIF */}
-                <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100">
-                  {courier.status === 'jalan' ? (
-                    <>
-                      {courier.type === 'muat_barang' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmDepart(courier)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-xl transition shadow-sm cursor-pointer"
-                        >
-                          Konfirmasi Berangkat
-                        </button>
-                      ) : (
+                  <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100">
+                    {isOnRoad ? (
+                      <>
                         <button
                           type="button"
                           onClick={() => handleCompleteDelivery(courier)}
@@ -919,42 +940,41 @@ export default function KurirLapanganPage() {
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Selesai</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setContactCourier(courier)}
-                        className="border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        <span>Hubungi</span>
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenAssignModal(courier)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <PackageCheck className="w-3.5 h-3.5" />
-                        <span>Tugaskan Pesanan</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setContactCourier(courier)}
-                        className="border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        <span>Hubungi</span>
-                      </button>
-                    </>
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => setContactCourier(courier)}
+                          className="border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Hubungi</span>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAssignModal(courier)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                        >
+                          <PackageCheck className="w-3.5 h-3.5" />
+                          <span>Tugaskan Pesanan</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setContactCourier(courier)}
+                          className="border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Hubungi</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* PAGINATION JIKA KURIR > 9 */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-100 shadow-sm mb-6">
               <span className="text-xs text-slate-500">
@@ -985,15 +1005,10 @@ export default function KurirLapanganPage() {
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center mb-6 shadow-sm">
           <p className="text-sm font-bold text-slate-700">Tidak ada armada kurir ditemukan</p>
-          <p className="text-xs text-slate-400 mt-1">
-            Coba ubah filter status atau kata kunci pencarian nama / plat motor.
-          </p>
         </div>
       )}
 
-      {/* ==================== MODALS ==================== */}
-
-      {/* MODAL 1: TAMBAH ARMADA KURIR */}
+      {/* MODAL TAMBAH ARMADA */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -1074,7 +1089,7 @@ export default function KurirLapanganPage() {
         </div>
       )}
 
-      {/* MODAL 2: TUGASKAN PESANAN (HANYA YANG SIAP KIRIM / BELUM DIANTAR) */}
+      {/* MODAL TUGASKAN PESANAN */}
       {assignCourier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
@@ -1082,8 +1097,8 @@ export default function KurirLapanganPage() {
               <div>
                 <h3 className="text-base font-bold text-slate-900">Tugaskan Pengantaran</h3>
                 <p className="text-[11px] text-slate-400">
-                  Kurir: <strong>{assignCourier.name}</strong> ({assignCourier.plat}) • Hanya
-                  menampilkan order siap kirim
+                  Kurir: <strong>{assignCourier.name}</strong> ({assignCourier.plat}) • Antrean
+                  dari Manajemen Pesanan
                 </p>
               </div>
               <button
@@ -1097,20 +1112,20 @@ export default function KurirLapanganPage() {
             <form onSubmit={handleAssignOrder} className="space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-2">
-                  Pilih Antrean Order Siap Kirim
+                  Pilih Order Belum Dikirim ({unshippedOrders.length})
                 </label>
-                {availableQueueOrders.length === 0 ? (
+                {unshippedOrders.length === 0 ? (
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-slate-500">
-                    Tidak ada antrean baru yang menunggu pengiriman saat ini.
+                    Semua pesanan di Manajemen Pesanan sudah ditugaskan atau selesai.
                   </div>
                 ) : (
                   <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                    {availableQueueOrders.map((o) => {
-                      const isSelected = String(selectedMonitoringOrderId) === String(o.id);
+                    {unshippedOrders.map((o) => {
+                      const isSelected = (selectedOrderId || unshippedOrders[0]?.id) === o.id;
                       return (
                         <div
                           key={o.id}
-                          onClick={() => setSelectedMonitoringOrderId(String(o.id))}
+                          onClick={() => setSelectedOrderId(o.id)}
                           className={`cursor-pointer rounded-xl border p-3 transition ${
                             isSelected
                               ? 'border-blue-600 bg-blue-50/70'
@@ -1118,16 +1133,25 @@ export default function KurirLapanganPage() {
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-900">
-                              {o.orderNo} • {o.itemCount}
+                            <span className="font-bold text-blue-600">
+                              {o.id} • <span className="text-slate-900">{o.product}</span>
                             </span>
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                              Siap Kirim
-                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                executeAssignOrder(o);
+                              }}
+                              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700 cursor-pointer"
+                            >
+                              Tugaskan Sekarang
+                            </button>
                           </div>
-                          <p className="mt-1 font-semibold text-slate-700">{o.addressTitle}</p>
+                          <p className="mt-1 font-semibold text-slate-700">
+                            {o.customerName} ({o.customerPhone})
+                          </p>
                           <p className="text-[11px] text-slate-500">
-                            {o.customerInfo} • {o.note}
+                            {o.customerAddress} • {o.total} ({o.paymentLabel})
                           </p>
                         </div>
                       );
@@ -1145,7 +1169,7 @@ export default function KurirLapanganPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={availableQueueOrders.length === 0 || !selectedMonitoringOrderId}
+                  disabled={unshippedOrders.length === 0}
                   className="px-4 py-2 rounded-xl bg-blue-600 font-semibold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
                 >
                   Tugaskan Sekarang
@@ -1156,7 +1180,7 @@ export default function KurirLapanganPage() {
         </div>
       )}
 
-      {/* MODAL 3: HUBUNGI KURIR */}
+      {/* MODAL HUBUNGI KURIR */}
       {contactCourier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -1208,7 +1232,7 @@ export default function KurirLapanganPage() {
         </div>
       )}
 
-      {/* MODAL 4: DETAIL PROFIL KURIR */}
+      {/* MODAL PROFIL KURIR */}
       {detailCourier && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -1228,8 +1252,7 @@ export default function KurirLapanganPage() {
               </p>
               <p>
                 <strong>Armada:</strong> {detailCourier.motor} ({detailCourier.plat})
-              </p> :wwq
-              
+              </p>
               <p>
                 <strong>No. Kontak:</strong> {detailCourier.phone}
               </p>

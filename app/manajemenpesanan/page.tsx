@@ -17,6 +17,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
+export const SHARED_ORDERS_KEY = 'galonku_shared_orders_v1';
+
 function ProductThumb({ src, alt, fallbackText }: { src: string; alt: string; fallbackText: string }) {
   const [hasError, setHasError] = useState(false);
 
@@ -36,7 +38,7 @@ function ProductThumb({ src, alt, fallbackText }: { src: string; alt: string; fa
   );
 }
 
-interface OrderItem {
+export interface SharedOrderItem {
   rawId?: number;
   id: string;
   time: string;
@@ -46,6 +48,7 @@ interface OrderItem {
   product: string;
   productNote: string;
   productBrand: string;
+  gallonQty: number;
   image: string;
   fallback: string;
   total: string;
@@ -53,169 +56,14 @@ interface OrderItem {
   paymentLabel: string;
   paymentStatus: string;
   paymentBg: string;
-  status: string;
+  status: 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan';
   statusLabel: string;
   statusBg: string;
   courier: string | null;
+  courierPhone?: string | null;
+  courierVehicle?: string | null;
   courierDetail: string | null;
 }
-
-const DEFAULT_ORDERS: OrderItem[] = [
-  {
-    id: '#ORD-8824',
-    time: '10:15 WIB',
-    customerName: 'Fia Salsa',
-    customerPhone: '0812-9844-3211',
-    customerAddress: 'Kost Sakura No. 4, Lt. 2',
-    product: '2x Aqua 19L Refill',
-    productNote: 'Tukar Galon Kosong',
-    productBrand: 'aqua',
-    image: '/aqua.png',
-    fallback: 'Aqua',
-    total: 'Rp 36.000',
-    paymentMethod: 'qris',
-    paymentLabel: 'QRIS',
-    paymentStatus: 'Lunas',
-    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    status: 'konfirmasi',
-    statusLabel: '• Menunggu Konfirmasi',
-    statusBg: 'bg-amber-50 text-amber-700 border-amber-200',
-    courier: null,
-    courierDetail: null,
-  },
-  {
-    id: '#ORD-8823',
-    time: '10:02 WIB',
-    customerName: 'Agus Setiawan',
-    customerPhone: '0857-1120-9963',
-    customerAddress: 'Jl. Ciputat Raya No. 188',
-    product: '3x Le Minerale 15L',
-    productNote: '1 Galon Baru + 2 Refill',
-    productBrand: 'leminerale',
-    image: '/leminerale.png',
-    fallback: 'Le M',
-    total: 'Rp 89.000',
-    paymentMethod: 'bca',
-    paymentLabel: 'BCA TF',
-    paymentStatus: 'Lunas',
-    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    status: 'diproses',
-    statusLabel: '• Diproses Depo',
-    statusBg: 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200',
-    courier: 'Pak Budi K.',
-    courierDetail: 'Motor 01 (Siap Angkut)',
-  },
-  {
-    id: '#ORD-8822',
-    time: '09:48 WIB',
-    customerName: 'Dewi Anggraini',
-    customerPhone: '0813-8871-0021',
-    customerAddress: 'Paku Terrace Twr S-1208',
-    product: '1x Aqua 19L Refill',
-    productNote: 'Tukar Galon Kosong',
-    productBrand: 'aqua',
-    image: '/aqua.png',
-    fallback: 'Aqua',
-    total: 'Rp 18.000',
-    paymentMethod: 'cod',
-    paymentLabel: 'COD (Tunai)',
-    paymentStatus: 'COD',
-    paymentBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    status: 'diantar',
-    statusLabel: '• Diantar Kurir',
-    statusBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-    courier: 'Rian Irawan',
-    courierDetail: 'ETA: 8 mnt lagi',
-  },
-  {
-    id: '#ORD-8821',
-    time: '09:20 WIB',
-    customerName: 'Warung Kopi Mas Jon',
-    customerPhone: '0878-5544-2201',
-    customerAddress: 'Jl. Teuku Nyak Arief No. 51',
-    product: '5x Aqua 19L Refill',
-    productNote: 'Langganan Bisnis UMKM',
-    productBrand: 'aqua',
-    image: '/aqua.png',
-    fallback: 'Aqua',
-    total: 'Rp 90.000',
-    paymentMethod: 'qris',
-    paymentLabel: 'QRIS',
-    paymentStatus: 'Lunas',
-    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    status: 'selesai',
-    statusLabel: '• Selesai Diterima',
-    statusBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    courier: 'Pak Budi K.',
-    courierDetail: 'Diterima 09:42 WIB',
-  },
-  {
-    id: '#ORD-8820',
-    time: '08:50 WIB',
-    customerName: 'Hendro Pratama',
-    customerPhone: '0812-7788-3312',
-    customerAddress: 'Komplek Lamigres Blok B4/12',
-    product: '2x Cleo 19L',
-    productNote: 'Bebas BPA Galon',
-    productBrand: 'cleo',
-    image: '/cleo.png',
-    fallback: 'Cleo',
-    total: 'Rp 34.000',
-    paymentMethod: 'gopay',
-    paymentLabel: 'GoPay',
-    paymentStatus: 'Lunas',
-    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    status: 'selesai',
-    statusLabel: '• Selesai Diterima',
-    statusBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    courier: 'Deni Setiawan',
-    courierDetail: 'Diterima 09:18 WIB',
-  },
-  {
-    id: '#ORD-8819',
-    time: '08:35 WIB',
-    customerName: 'Siti Nurhaliza',
-    customerPhone: '0896-1234-9001',
-    customerAddress: 'Jl. Kebayoran Lama No. 44',
-    product: '1x Aqua 19L + Pompa',
-    productNote: 'Beli Unit Pompa Baru',
-    productBrand: 'aqua',
-    image: '/aqua.png',
-    fallback: 'Aqua',
-    total: 'Rp 68.000',
-    paymentMethod: 'bca',
-    paymentLabel: 'BCA TF',
-    paymentStatus: 'Lunas',
-    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    status: 'diproses',
-    statusLabel: '• Diproses Depo',
-    statusBg: 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200',
-    courier: null,
-    courierDetail: 'Jadwalkan',
-  },
-  {
-    id: '#ORD-8818',
-    time: '08:10 WIB',
-    customerName: 'Bambang Tri',
-    customerPhone: '0811-9922-3112',
-    customerAddress: 'Jl. Praja Raya No. 10',
-    product: '2x Vit 19L Refill',
-    productNote: 'Alasan: Salah input alamat',
-    productBrand: 'vit',
-    image: '/vit.png',
-    fallback: 'Vit',
-    total: 'Rp 30.000',
-    paymentMethod: 'cod',
-    paymentLabel: 'COD (Tunai)',
-    paymentStatus: 'Refunded',
-    paymentBg: 'bg-red-50 text-red-600 border-red-200',
-    status: 'dibatalkan',
-    statusLabel: '• Dibatalkan',
-    statusBg: 'bg-red-50 text-red-600 border-red-200',
-    courier: null,
-    courierDetail: '-',
-  },
-];
 
 const formatRupiah = (angka: number) => {
   return new Intl.NumberFormat('id-ID', {
@@ -225,10 +73,99 @@ const formatRupiah = (angka: number) => {
   }).format(angka || 0);
 };
 
+export function mapBackendOrderToShared(item: any, existing?: SharedOrderItem): SharedOrderItem {
+  const rawStatus = (item.status || 'pending').toLowerCase();
+  let normalizedStatus: SharedOrderItem['status'] = 'konfirmasi';
+  let statusLabel = '• Menunggu Konfirmasi';
+  let statusBg = 'bg-amber-50 text-amber-700 border-amber-200';
+
+  if (rawStatus === 'diproses') {
+    normalizedStatus = 'diproses';
+    statusLabel = '• Diproses Depo';
+    statusBg = 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200';
+  } else if (rawStatus === 'dikirim' || rawStatus === 'diantar') {
+    normalizedStatus = 'diantar';
+    statusLabel = '• Diantar Kurir';
+    statusBg = 'bg-cyan-50 text-cyan-700 border-cyan-200';
+  } else if (rawStatus === 'selesai') {
+    normalizedStatus = 'selesai';
+    statusLabel = '• Selesai Diterima';
+    statusBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  } else if (rawStatus === 'dibatalkan') {
+    normalizedStatus = 'dibatalkan';
+    statusLabel = '• Dibatalkan';
+    statusBg = 'bg-red-50 text-red-600 border-red-200';
+  }
+
+  const productName = item.productSummary || item.items?.[0]?.product?.name || 'Pesanan Galon';
+  const lowerProduct = productName.toLowerCase();
+  let brand = 'aqua';
+  let img = '/aqua.png';
+  let fb = 'Aqua';
+  if (lowerProduct.includes('minerale')) {
+    brand = 'leminerale';
+    img = '/leminerale.png';
+    fb = 'Le M';
+  } else if (lowerProduct.includes('cleo')) {
+    brand = 'cleo';
+    img = '/cleo.png';
+    fb = 'Cleo';
+  } else if (lowerProduct.includes('vit')) {
+    brand = 'vit';
+    img = '/vit.png';
+    fb = 'Vit';
+  }
+
+  const totalNominal = Number(item.totalAmount ?? item.total_amount ?? item.total_price ?? 0);
+  const createdDate = item.createdAt || item.created_at;
+  const qtyMatch = productName.match(/(\d+)\s*x/i);
+  const gallonQty = qtyMatch ? Number(qtyMatch[1]) : Number(item.items?.length || 1);
+
+  const assignedCourier =
+    item.courierName ||
+    item.courier?.name ||
+    existing?.courier ||
+    (normalizedStatus === 'diantar' || normalizedStatus === 'selesai' ? 'Kurir Depo' : null);
+
+  return {
+    rawId: Number(item.id),
+    id: `#ORD-${item.id}`,
+    time: createdDate
+      ? new Date(createdDate).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
+      : 'Baru saja',
+    customerName: item.customerName || item.user?.name || `Pelanggan #${item.userId || item.user_id || '-'}`,
+    customerPhone: item.customerPhone || item.user?.phone || '0812-0000-0000',
+    customerAddress: item.address || item.shippingAddress || 'Alamat terdaftar di sistem',
+    product: productName,
+    productNote: item.items ? `${item.items.length} item produk` : 'Refill / Galon',
+    productBrand: brand,
+    gallonQty,
+    image: img,
+    fallback: fb,
+    total: formatRupiah(totalNominal),
+    paymentMethod: (item.paymentMethod || item.payment_method || 'qris').toLowerCase(),
+    paymentLabel: item.paymentMethod || item.payment_method || 'QRIS',
+    paymentStatus: rawStatus === 'selesai' ? 'Lunas' : 'Terverifikasi',
+    paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    status: normalizedStatus,
+    statusLabel,
+    statusBg,
+    courier: assignedCourier,
+    courierPhone: existing?.courierPhone || '0812-4411-9021',
+    courierVehicle: existing?.courierVehicle || 'Armada Motor Depo',
+    courierDetail:
+      normalizedStatus === 'diantar'
+        ? existing?.courierDetail || 'Dalam perjalanan'
+        : normalizedStatus === 'selesai'
+        ? 'Terkirim'
+        : existing?.courierDetail || null,
+  };
+}
+
 export default function ManajemenPesananPage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://galonku-web-backend-production.up.railway.app';
 
-  const [orders, setOrders] = useState<OrderItem[]>(DEFAULT_ORDERS);
+  const [orders, setOrders] = useState<SharedOrderItem[]>([]);
   const [isLiveConnected, setIsLiveConnected] = useState(false);
 
   const [activeTab, setActiveTab] = useState<'semua' | 'konfirmasi' | 'diproses' | 'diantar' | 'selesai' | 'dibatalkan'>('semua');
@@ -236,129 +173,92 @@ export default function ManajemenPesananPage() {
   const [selectedGallon, setSelectedGallon] = useState('semua');
   const [selectedPayment, setSelectedPayment] = useState('semua');
 
-  // STATE FITUR PAGINATION
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(3);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
 
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
-  const [selectedCourierName, setSelectedCourierName] = useState('Pak Budi K.');
+  const [selectedOrder, setSelectedOrder] = useState<SharedOrderItem | null>(null);
+  const [selectedCourierName, setSelectedCourierName] = useState('Pak Budi Santoso');
 
-  // Pemetaan data dari database ke format tabel UI
-  const mapBackendOrder = (item: any): OrderItem => {
-    const rawStatus = (item.status || 'pending').toLowerCase();
-    let normalizedStatus = 'konfirmasi';
-    let statusLabel = '• Menunggu Konfirmasi';
-    let statusBg = 'bg-amber-50 text-amber-700 border-amber-200';
-
-    if (rawStatus === 'diproses') {
-      normalizedStatus = 'diproses';
-      statusLabel = '• Diproses Depo';
-      statusBg = 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200';
-    } else if (rawStatus === 'dikirim' || rawStatus === 'diantar') {
-      normalizedStatus = 'diantar';
-      statusLabel = '• Diantar Kurir';
-      statusBg = 'bg-cyan-50 text-cyan-700 border-cyan-200';
-    } else if (rawStatus === 'selesai') {
-      normalizedStatus = 'selesai';
-      statusLabel = '• Selesai Diterima';
-      statusBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    } else if (rawStatus === 'dibatalkan') {
-      normalizedStatus = 'dibatalkan';
-      statusLabel = '• Dibatalkan';
-      statusBg = 'bg-red-50 text-red-600 border-red-200';
+  const saveSharedOrders = (nextOrders: SharedOrderItem[]) => {
+    setOrders(nextOrders);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(SHARED_ORDERS_KEY, JSON.stringify(nextOrders));
+        window.dispatchEvent(new CustomEvent('galonku-orders-synced', { detail: nextOrders }));
+      } catch {}
     }
-
-    const productName = item.productSummary || item.items?.[0]?.product?.name || 'Pesanan Galon';
-    const lowerProduct = productName.toLowerCase();
-    let brand = 'aqua';
-    let img = '/aqua.png';
-    let fb = 'Aqua';
-    if (lowerProduct.includes('minerale')) {
-      brand = 'leminerale';
-      img = '/leminerale.png';
-      fb = 'Le M';
-    } else if (lowerProduct.includes('cleo')) {
-      brand = 'cleo';
-      img = '/cleo.png';
-      fb = 'Cleo';
-    } else if (lowerProduct.includes('vit')) {
-      brand = 'vit';
-      img = '/vit.png';
-      fb = 'Vit';
-    }
-
-    const totalNominal = Number(item.totalAmount ?? item.total_amount ?? item.total_price ?? 0);
-    const createdDate = item.createdAt || item.created_at;
-
-    return {
-      rawId: Number(item.id),
-      id: `#ORD-${item.id}`,
-      time: createdDate
-        ? new Date(createdDate).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
-        : 'Baru saja',
-      customerName: item.customerName || item.user?.name || `Pelanggan #${item.userId || item.user_id || '-'}`,
-      customerPhone: item.customerPhone || item.user?.phone || '0812-0000-0000',
-      customerAddress: item.address || item.shippingAddress || 'Alamat terdaftar di sistem',
-      product: productName,
-      productNote: item.items ? `${item.items.length} item produk` : 'Refill / Galon',
-      productBrand: brand,
-      image: img,
-      fallback: fb,
-      total: formatRupiah(totalNominal),
-      paymentMethod: (item.paymentMethod || item.payment_method || 'qris').toLowerCase(),
-      paymentLabel: item.paymentMethod || item.payment_method || 'QRIS',
-      paymentStatus: rawStatus === 'selesai' ? 'Lunas' : 'Terverifikasi',
-      paymentBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      status: normalizedStatus,
-      statusLabel,
-      statusBg,
-      courier: normalizedStatus === 'diantar' || normalizedStatus === 'selesai' ? 'Kurir Depo' : null,
-      courierDetail: normalizedStatus === 'diantar' ? 'Dalam perjalanan' : normalizedStatus === 'selesai' ? 'Terkirim' : null,
-    };
   };
 
-  // Fetch data dari GET /api/orders/manage/all
   const fetchOrdersFromBackend = useCallback(async () => {
+    let cachedList: SharedOrderItem[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(SHARED_ORDERS_KEY);
+        if (raw) cachedList = JSON.parse(raw);
+      } catch {}
+    }
+
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      if (!token) return;
-
       const res = await fetch(`${API_URL}/orders/manage/all`, {
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
       if (res.ok) {
         const json = await res.json();
-        const rawList = Array.isArray(json.data) ? json.data : [];
-        if (rawList.length > 0) {
-          setOrders(rawList.map(mapBackendOrder));
-        }
+        const rawList = Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+        const mapped = rawList.map((item: any) => {
+          const existing = cachedList.find((c) => c.id === `#ORD-${item.id}`);
+          return mapBackendOrderToShared(item, existing);
+        });
+        saveSharedOrders(mapped);
         setIsLiveConnected(true);
+        return;
       }
     } catch (error) {
       console.error('Gagal memuat data pesanan:', error);
+    }
+
+    if (cachedList.length > 0) {
+      setOrders(cachedList);
     }
   }, [API_URL]);
 
   useEffect(() => {
     fetchOrdersFromBackend();
+
+    const handleSync = () => {
+      try {
+        const raw = localStorage.getItem(SHARED_ORDERS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setOrders(parsed);
+        }
+      } catch {}
+    };
+
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('galonku-orders-synced', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('galonku-orders-synced', handleSync);
+    };
   }, [fetchOrdersFromBackend]);
 
-  // Reset ke halaman 1 jika user mengubah pencarian/filter
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedGallon, selectedPayment, activeTab]);
 
-  const handleConfirmOrder = async (order: OrderItem) => {
+  const handleConfirmOrder = async (order: SharedOrderItem) => {
     if (order.rawId) {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_URL}/orders/${order.rawId}/status`, {
+        await fetch(`${API_URL}/orders/${order.rawId}/status`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -366,30 +266,20 @@ export default function ManajemenPesananPage() {
           },
           body: JSON.stringify({ status: 'diproses' }),
         });
-
-        if (res.ok) {
-          alert(`Pesanan ${order.id} berhasil dikonfirmasi!`);
-          fetchOrdersFromBackend();
-          return;
-        }
-      } catch (err) {
-        console.error('Error konfirmasi pesanan:', err);
-      }
+      } catch {}
     }
 
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === order.id
-          ? {
-              ...o,
-              status: 'diproses',
-              statusLabel: '• Diproses Depo',
-              statusBg: 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200',
-            }
-          : o
-      )
+    const updated = orders.map((o) =>
+      o.id === order.id
+        ? {
+            ...o,
+            status: 'diproses' as const,
+            statusLabel: '• Diproses Depo',
+            statusBg: 'bg-[#EEF2FF] text-[#4338CA] border-indigo-200',
+          }
+        : o
     );
-    alert(`Pesanan ${order.id} berhasil dikonfirmasi!`);
+    saveSharedOrders(updated);
   };
 
   const handleAssignCourier = async (e: React.FormEvent) => {
@@ -399,53 +289,40 @@ export default function ManajemenPesananPage() {
     if (selectedOrder.rawId) {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`${API_URL}/orders/${selectedOrder.rawId}/status`, {
+        await fetch(`${API_URL}/orders/${selectedOrder.rawId}/status`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ status: 'dikirim' }),
+          body: JSON.stringify({ status: 'dikirim', courierName: selectedCourierName }),
         });
-
-        if (res.ok) {
-          setShowAssignModal(false);
-          alert(`Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`);
-          fetchOrdersFromBackend();
-          return;
-        }
-      } catch (err) {
-        console.error('Error tugaskan kurir:', err);
-      }
+      } catch {}
     }
 
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === selectedOrder.id
-          ? {
-              ...o,
-              status: 'diantar',
-              statusLabel: '• Diantar Kurir',
-              statusBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-              courier: selectedCourierName,
-              courierDetail: 'Tiba ~15 mnt lagi',
-            }
-          : o
-      )
+    const updated = orders.map((o) =>
+      o.id === selectedOrder.id
+        ? {
+            ...o,
+            status: 'diantar' as const,
+            statusLabel: '• Diantar Kurir',
+            statusBg: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+            courier: selectedCourierName,
+            courierDetail: 'Dalam pengantaran',
+          }
+        : o
     );
+    saveSharedOrders(updated);
     setShowAssignModal(false);
-    alert(`Kurir ${selectedCourierName} berhasil ditugaskan untuk ${selectedOrder.id}!`);
   };
 
-  // Hitung badge tab dinamis saat API Connected
-  const countAll = isLiveConnected ? orders.length : 48;
-  const countKonfirmasi = isLiveConnected ? orders.filter((o) => o.status === 'konfirmasi').length : 1;
-  const countDiproses = isLiveConnected ? orders.filter((o) => o.status === 'diproses').length : 2;
-  const countDiantar = isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 1;
-  const countSelesai = isLiveConnected ? orders.filter((o) => o.status === 'selesai').length : 43;
-  const countDibatalkan = isLiveConnected ? orders.filter((o) => o.status === 'dibatalkan').length : 1;
+  const countAll = orders.length;
+  const countKonfirmasi = orders.filter((o) => o.status === 'konfirmasi').length;
+  const countDiproses = orders.filter((o) => o.status === 'diproses').length;
+  const countDiantar = orders.filter((o) => o.status === 'diantar').length;
+  const countSelesai = orders.filter((o) => o.status === 'selesai').length;
+  const countDibatalkan = orders.filter((o) => o.status === 'dibatalkan').length;
 
-  // Filter Data Utama
   const filteredOrders = orders.filter((o) => {
     let matchTab = true;
     if (activeTab === 'konfirmasi') matchTab = o.status === 'konfirmasi';
@@ -481,14 +358,13 @@ export default function ManajemenPesananPage() {
 
   return (
     <main className="w-full bg-[#F8FAFC] min-h-screen p-6 pt-4 font-sans text-slate-800">
-      {/* 1. HEADER HALAMAN */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <div className="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-0.5 h-4 flex items-center gap-2">
             <span>MANAJEMEN TRANSAKSI &amp; DISPATCH</span>
             <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1 normal-case">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              {isLiveConnected ? 'API Connected' : 'Local Mode'}
+              {isLiveConnected ? 'API Connected' : 'Sinkron'}
             </span>
           </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-tight">
@@ -500,23 +376,22 @@ export default function ManajemenPesananPage() {
         </div>
       </div>
 
-      {/* 2. TOP KPI CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL PESANAN HARI INI</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL PESANAN</span>
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                 <ShoppingBag className="w-4 h-4" />
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900">{isLiveConnected ? orders.length : 48}</span>
+              <span className="text-2xl font-bold text-slate-900">{countAll}</span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">
-              ↗ +14% dibanding kemarin
+              Terhubung dengan Aplikasi Mobile
             </span>
           </div>
         </div>
@@ -530,14 +405,12 @@ export default function ManajemenPesananPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-red-600">
-                {isLiveConnected ? orders.filter((o) => o.status === 'konfirmasi').length : 4}
-              </span>
+              <span className="text-2xl font-bold text-red-600">{countKonfirmasi}</span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-red-600 bg-red-50 px-2 py-0.5 rounded-md font-semibold">
-              ⚡ Respon &lt; 5 mnt
+              Siap ditugaskan ke Kurir Lapangan
             </span>
           </div>
         </div>
@@ -551,14 +424,12 @@ export default function ManajemenPesananPage() {
               </div>
             </div>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-2xl font-bold text-slate-900">
-                {isLiveConnected ? orders.filter((o) => o.status === 'diantar').length : 5}
-              </span>
+              <span className="text-2xl font-bold text-slate-900">{countDiantar}</span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md font-semibold">
-              🛵 4 Armada aktif
+              Tampil di Monitoring Pengantaran
             </span>
           </div>
         </div>
@@ -566,24 +437,23 @@ export default function ManajemenPesananPage() {
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOTAL OMZET TERCATAT</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PESANAN SELESAI</span>
               <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
                 <Wallet className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-1">
-              <span className="text-2xl font-bold text-slate-900">Rp 864.000</span>
+              <span className="text-2xl font-bold text-slate-900">{countSelesai}</span>
             </div>
           </div>
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center text-[11px]">
             <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold">
-              🛡️ 92% Lunas
+              Terkirim &amp; Terverifikasi
             </span>
           </div>
         </div>
       </div>
 
-      {/* 3. TABS STATUS */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-none">
         <button
           type="button"
@@ -676,7 +546,6 @@ export default function ManajemenPesananPage() {
         </button>
       </div>
 
-      {/* 4. SEARCH & DROPDOWN FILTER BAR (Tombol ikon filter dihapus) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 mb-6">
         <div className="md:col-span-6 relative">
           <input
@@ -720,7 +589,6 @@ export default function ManajemenPesananPage() {
         </div>
       </div>
 
-      {/* 5. TABEL UTAMA MANAJEMEN PESANAN */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -854,7 +722,6 @@ export default function ManajemenPesananPage() {
           </table>
         </div>
 
-        {/* FOOTER TABEL: PAGINATION */}
         <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span>
@@ -877,7 +744,6 @@ export default function ManajemenPesananPage() {
             </select>
           </div>
 
-          {/* TOMBOL-TOMBOL NAVIGASI HALAMAN */}
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -915,7 +781,6 @@ export default function ManajemenPesananPage() {
         </div>
       </div>
 
-      {/* MODAL TUGASKAN KURIR */}
       {showAssignModal && selectedOrder && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
@@ -945,9 +810,10 @@ export default function ManajemenPesananPage() {
                   onChange={(e) => setSelectedCourierName(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:border-blue-500"
                 >
-                  <option value="Pak Budi K.">Pak Budi K. - Motor 01 (Siap)</option>
-                  <option value="Rian Irawan">Rian Irawan - Motor 02 (Siap)</option>
-                  <option value="Deni Setiawan">Deni Setiawan - Motor 03 (Standby)</option>
+                  <option value="Pak Budi Santoso">Pak Budi Santoso - Honda Beat</option>
+                  <option value="Mas Doni Wijaya">Mas Doni Wijaya - Honda Vario</option>
+                  <option value="Hendra Kurnia">Hendra Kurnia - Honda Revo</option>
+                  <option value="Rian Pratama">Rian Pratama - Honda Scoopy</option>
                 </select>
               </div>
 
@@ -971,7 +837,6 @@ export default function ManajemenPesananPage() {
         </div>
       )}
 
-      {/* MODAL DETAIL PESANAN */}
       {showDetailModal && selectedOrder && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
